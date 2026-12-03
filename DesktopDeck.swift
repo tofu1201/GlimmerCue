@@ -2,206 +2,157 @@ import AppKit
 import AudioToolbox
 import Carbon
 import CoreAudio
+import CryptoKit
+
+enum MusicPlayer: String, CaseIterable, Identifiable {
+    case spotify, appleMusic
+    var id: Self { self }
+    var name: String { self == .spotify ? "Spotify" : "Apple Music" }
+    var bundleID: String { self == .spotify ? "com.spotify.client" : "com.apple.Music" }
+    var notification: String { self == .spotify ? "com.spotify.client.PlaybackStateChanged" : "com.apple.Music.playerInfo" }
+    var eventClass: AEEventClass { self == .spotify ? 0x73706679 : 0x686f6f6b } // spfy / hook
+    var identifierProperty: String { self == .spotify ? "ID  " : "pPIS" }
+
+    func trackID(_ raw: String?) -> String? {
+        guard let raw, !raw.isEmpty else { return nil }
+        if self == .spotify { return raw }
+        guard raw.contains(where: { $0 != "0" && !$0.isWhitespace }) else { return nil }
+        return "appleMusic:" + raw
+    }
+}
+
+enum PlaybackPreference: String, CaseIterable, Identifiable {
+    case automatic, spotify, appleMusic
+    var id: Self { self }
+    var name: String { player?.name ?? "自動" }
+    var player: MusicPlayer? { MusicPlayer(rawValue: rawValue) }
+}
 
 @MainActor
-final class DesktopDeck {
-    private(set) var playback = "unknown"
-    private var playerObserver: NSObjectProtocol?
+final class DesktopDeck: ObservableObject {
+    @Published private(set) var playerPreference: PlaybackPreference
+    @Published private(set) var selectedPlayer: MusicPlayer = .spotify
+    private let defaults: UserDefaults
+    private let sessions: [MusicPlayer: PlayerPlayback]
+    private var playerObservers: [NSObjectProtocol] = []
     private var appObservers: [NSObjectProtocol] = []
-    private var reading: Task<Void, Never>?
-    private var revision = UUID()
-    private var clock: SpotifyClock?
-    private var lastViewer = -Double.infinity
-    private var nextStateRead = -Double.infinity
-    private var nextRead = -Double.infinity
-    private var permissionRetry = -Double.infinity
-    private var prompting = false
-    var needsSpotifyPermission: Bool { permissionRetry > now }
-    private var now: Double { ProcessInfo.processInfo.systemUptime }
-    nonisolated private static let spotifyID = "com.spotify.client"
+    private var lastPlaying: [MusicPlayer: UInt64] = [:]
+    private var activitySequence: UInt64 = 0
+    private var active: PlayerPlayback { sessions[selectedPlayer]! }
+    var playback: String { active.playback }
+    var needsPlayerPermission: Bool { active.needsPermission }
+    var lyricClock: [String: Any]? { active.lyricClock }
+    var clockUnavailable: Bool { active.clockUnavailable }
+
+    init(defaults: UserDefaults = .standard,
+         processID: @escaping (MusicPlayer) -> pid_t? = { player in
+             NSRunningApplication.runningApplications(withBundleIdentifier: player.bundleID)
+                 .first(where: { !$0.isTerminated })?.processIdentifier
+         }) {
+        self.defaults = defaults
+        playerPreference = PlaybackPreference(rawValue: defaults.string(forKey: "PadMusicPlayer") ?? "") ?? .automatic
+        sessions = Dictionary(uniqueKeysWithValues: MusicPlayer.allCases.map { player in
+            (player, PlayerPlayback(player: player, processID: { processID(player) }))
+        })
+        selectedPlayer = playerPreference.player ?? .spotify
+    }
 
     func begin() {
-        guard playerObserver == nil else { return }
+        guard playerObservers.isEmpty else { return }
         let distributed = DistributedNotificationCenter.default()
-        playerObserver = distributed.addObserver(
-            forName: .init("com.spotify.client.PlaybackStateChanged"), object: nil, queue: .main
-        ) { [weak self] note in
-            MainActor.assumeIsolated { self?.playerChanged(note.userInfo) }
+        for player in MusicPlayer.allCases {
+            sessions[player]?.begin()
+            playerObservers.append(distributed.addObserver(forName: .init(player.notification), object: nil, queue: .main) { [weak self] note in
+                MainActor.assumeIsolated { self?.playerChanged(player, info: note.userInfo) }
+            })
         }
         let workspace = NSWorkspace.shared.notificationCenter
         for name in [NSWorkspace.didLaunchApplicationNotification, NSWorkspace.didTerminateApplicationNotification] {
             appObservers.append(workspace.addObserver(forName: name, object: nil, queue: .main) { [weak self] note in
                 guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
-                      app.bundleIdentifier == Self.spotifyID else { return }
-                MainActor.assumeIsolated { self?.resetPlayer() }
+                      let player = MusicPlayer.allCases.first(where: { $0.bundleID == app.bundleIdentifier }) else { return }
+                MainActor.assumeIsolated {
+                    self?.sessions[player]?.reset()
+                    self?.choosePlayer()
+                }
             })
         }
         appObservers.append(workspace.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.resetPlayer() }
+            MainActor.assumeIsolated { self?.sessions.values.forEach { $0.reset() } }
         })
-        resetPlayer()
+        choosePlayer()
     }
 
     func end() {
-        if let playerObserver { DistributedNotificationCenter.default().removeObserver(playerObserver) }
-        playerObserver = nil
+        for observer in playerObservers { DistributedNotificationCenter.default().removeObserver(observer) }
+        playerObservers.removeAll()
         for observer in appObservers { NSWorkspace.shared.notificationCenter.removeObserver(observer) }
         appObservers.removeAll()
-        revision = UUID()
-        reading?.cancel()
-        reading = nil
-        playback = "unknown"
-        clock = nil
-        lastViewer = -.infinity
-        nextStateRead = -.infinity
-        permissionRetry = -.infinity
+        sessions.values.forEach { $0.end() }
     }
 
-    // The sleeping dashboard needs only playback state. Spotify's notifications
-    // keep it current; ask the player once when an iPad reconnects or the Mac wakes.
-    func playbackForViewer() async -> String {
-        guard playerObserver != nil else { return playback }
-        if now - lastViewer > 8 { invalidatePlaybackClock() }
-        lastViewer = now
-        if now >= nextStateRead {
-            if let reading { await reading.value }
-            refreshIfNeeded(full: false)
-            if let reading { await reading.value }
+    func selectPlayer(_ preference: PlaybackPreference) {
+        guard preference != playerPreference else { return }
+        playerPreference = preference
+        defaults.set(preference.rawValue, forKey: "PadMusicPlayer")
+        choosePlayer()
+    }
+
+    private func playerChanged(_ player: MusicPlayer, info: [AnyHashable: Any]?) {
+        guard let state = (info?["Player State"] as? String)?.lowercased(), ["playing", "paused", "stopped"].contains(state) else { return }
+        sessions[player]?.playerChanged(state)
+        if state == "playing" {
+            activitySequence &+= 1
+            lastPlaying[player] = activitySequence
         }
+        choosePlayer()
+    }
+
+    private func choosePlayer() {
+        if let explicit = playerPreference.player {
+            if selectedPlayer != explicit { selectedPlayer = explicit }
+            return
+        }
+        let running = MusicPlayer.allCases.filter { sessions[$0]?.isRunning == true }
+        let playing = running.filter { sessions[$0]?.playback == "playing" }
+        if !playing.isEmpty {
+            let preferred = playing.max { left, right in
+                let a = lastPlaying[left] ?? 0, b = lastPlaying[right] ?? 0
+                if a != b { return a < b }
+                return left != selectedPlayer && right == selectedPlayer
+            }!
+            if selectedPlayer != preferred { selectedPlayer = preferred }
+        } else if !running.contains(selectedPlayer), let first = running.first {
+            selectedPlayer = first
+        }
+    }
+
+    func playbackForViewer() async -> String {
+        if let explicit = playerPreference.player {
+            await sessions[explicit]?.prepareForViewer()
+        } else {
+            await withTaskGroup(of: Void.self) { group in
+                for session in sessions.values { group.addTask { await session.prepareForViewer() } }
+            }
+        }
+        choosePlayer()
         return playback
     }
 
-    var lyricClock: [String: Any]? {
-        guard playerObserver != nil else { return nil }
-        refreshIfNeeded()
-        return currentClock
-    }
+    func clockForViewer() async -> [String: Any]? { await active.clockForViewer() }
 
-    private var currentClock: [String: Any]? {
-        guard let clock, now - clock.measured < (clock.playing ? 12 : 36) else { return nil }
-        return clock.payload(at: now)
-    }
-
-    func clockForViewer() async -> [String: Any]? {
-        if let stamp = lyricClock { return stamp }
-        // A cold, resumed or changed track should reach the first response.
-        if let reading { await reading.value }
-        if currentClock == nil, now >= nextRead, now >= permissionRetry {
-            refreshIfNeeded()
-            if let reading { await reading.value }
-        }
-        return currentClock
-    }
-
-    func invalidatePlaybackClock() {
-        revision = UUID()
-        clock = nil
-        nextRead = -.infinity
-        nextStateRead = -.infinity
-    }
-
-    private func resetPlayer() {
-        invalidatePlaybackClock()
-        playback = "unknown"
-        permissionRetry = -.infinity
-    }
-
-    private func playerChanged(_ info: [AnyHashable: Any]?) {
-        guard let state = (info?["Player State"] as? String)?.lowercased(),
-              ["playing", "paused", "stopped"].contains(state) else { return }
-        // A seek may arrive without a position. The next actual lyrics viewer
-        // asks for a new anchor; notifications never initiate a read themselves.
-        invalidatePlaybackClock()
-        playback = state
-        nextStateRead = .infinity
-    }
-
-    private var spotifyPID: pid_t? {
-        NSRunningApplication.runningApplications(withBundleIdentifier: Self.spotifyID)
-            .first(where: { !$0.isTerminated })?.processIdentifier
-    }
-
-    func authorizeSpotify() async {
-        guard !prompting else { return }
+    func authorizePlayer() async {
         begin()
-        guard let pid = spotifyPID else { playback = "stopped"; return }
-        prompting = true
-        defer { prompting = false }
-        _ = await Task.detached(priority: .userInitiated) {
-            let reader = SpotifyReader(pid)
-            if reader.permission(prompt: false) == errAEEventWouldRequireUserConsent {
-                _ = reader.permission(prompt: true)
-            }
-        }.value
-        guard playerObserver != nil else { return }
-        // Let any earlier noninteractive check finish before using the new grant.
-        await reading?.value
-        permissionRetry = -.infinity
-        nextRead = -.infinity
-        refreshIfNeeded()
-        await reading?.value
+        _ = await playbackForViewer()
+        await active.authorize()
     }
 
-    func spotifyTransport(_ action: SpotifyTransport) async -> String {
-        guard let pid = spotifyPID else { return "spotifyOffline" }
-        let result = await Task.detached(priority: .userInitiated) {
-            SpotifyReader(pid).transport(action)
-        }.value
-        if result == "ok" { invalidatePlaybackClock() }
-        return result
+    func transport(_ action: PlayerTransport, expectedPlayer: MusicPlayer?) async -> String {
+        guard expectedPlayer == nil || expectedPlayer == selectedPlayer else { return "playerChanged" }
+        return await active.transport(action)
     }
 
-    func seek(trackID: String, to seconds: Double) async -> String {
-        guard let pid = spotifyPID else { return "spotifyOffline" }
-        guard let track = clock?.track, track.id == trackID,
-              seconds.isFinite, (0...track.duration).contains(seconds) else { return "trackChanged" }
-        let result = await Task.detached(priority: .userInitiated) {
-            SpotifyReader(pid).seek(trackID: trackID, to: seconds)
-        }.value
-        if result == "ok" { invalidatePlaybackClock() }
-        return result
-    }
-
-    private func refreshIfNeeded(full: Bool = true) {
-        guard playerObserver != nil, reading == nil, now >= permissionRetry,
-              now >= (full ? nextRead : nextStateRead) else { return }
-        if full { nextRead = now + (playback == "paused" ? 30 : 6) }
-        else { nextStateRead = now + 6 }
-        guard let pid = spotifyPID else {
-            playback = "stopped"
-            clock = nil
-            nextRead = now + 60
-            nextStateRead = .infinity
-            return
-        }
-        let ticket = revision, previous = clock?.track
-        reading = Task { [weak self] in
-            let result = await Task.detached(priority: .utility) {
-                SpotifyReader(pid).read(full: full, previous: previous)
-            }.value
-            guard let self, !Task.isCancelled else { return }
-            reading = nil
-            guard playerObserver != nil else { return }
-            // A track change during the read invalidates all its fields. The next
-            // foreground request will obtain the new track's position.
-            guard revision == ticket else { return }
-            switch result {
-            case .unauthorized:
-                clock = nil
-                permissionRetry = now + 60
-            case .noClock(let state):
-                clock = nil
-                if let state {
-                    playback = state
-                    nextStateRead = .infinity
-                } else { nextStateRead = now + 6 }
-            case .sample(let sample):
-                playback = sample.playing ? "playing" : "paused"
-                nextStateRead = .infinity
-                clock = sample
-            }
-        }
-    }
+    func seek(trackID: String, to seconds: Double) async -> String { await active.seek(trackID: trackID, to: seconds) }
 
     var canAdjustVolume: Bool { DeckVolume.current() != nil }
 
@@ -233,7 +184,168 @@ final class DesktopDeck {
     }
 }
 
-enum SpotifyTransport: String {
+@MainActor
+private final class PlayerPlayback {
+    let player: MusicPlayer
+    let processID: () -> pid_t?
+    private(set) var playback = "unknown"
+    private(set) var clockUnavailable = false
+    private var enabled = false
+    private var reading: Task<Void, Never>?
+    private var revision = UUID()
+    private var clock: PlayerClock?
+    private var lastViewer = -Double.infinity
+    private var nextStateRead = -Double.infinity
+    private var nextRead = -Double.infinity
+    private var permissionRetry = -Double.infinity
+    private var prompting = false
+    private var now: Double { ProcessInfo.processInfo.systemUptime }
+    var needsPermission: Bool { permissionRetry > now }
+    var isRunning: Bool { processID() != nil }
+
+    init(player: MusicPlayer, processID: @escaping () -> pid_t?) {
+        self.player = player
+        self.processID = processID
+    }
+
+    func begin() { enabled = true; reset() }
+    func end() {
+        enabled = false
+        reading?.cancel()
+        reading = nil
+        lastViewer = -.infinity
+        reset()
+    }
+
+    func reset() {
+        invalidateClock()
+        playback = "unknown"
+        permissionRetry = -.infinity
+    }
+
+    private func invalidateClock() {
+        revision = UUID()
+        clock = nil
+        clockUnavailable = false
+        nextRead = -.infinity
+        nextStateRead = -.infinity
+    }
+
+    func playerChanged(_ state: String) {
+        invalidateClock()
+        playback = state
+        nextStateRead = .infinity
+    }
+
+    func prepareForViewer() async {
+        guard enabled else { return }
+        if now - lastViewer > 8 { invalidateClock() }
+        lastViewer = now
+        if now >= nextStateRead {
+            if let reading { await reading.value }
+            refreshIfNeeded(full: false)
+            if let reading { await reading.value }
+        }
+    }
+
+    var lyricClock: [String: Any]? {
+        guard enabled else { return nil }
+        refreshIfNeeded(full: true)
+        return currentClock
+    }
+
+    private var currentClock: [String: Any]? {
+        guard let clock, now - clock.measured < (clock.playing ? 12 : 36) else { return nil }
+        return clock.payload(at: now)
+    }
+
+    func clockForViewer() async -> [String: Any]? {
+        if let stamp = lyricClock { return stamp }
+        if let reading { await reading.value }
+        if currentClock == nil, now >= nextRead, now >= permissionRetry {
+            refreshIfNeeded(full: true)
+            if let reading { await reading.value }
+        }
+        return currentClock
+    }
+
+    func authorize() async {
+        guard !prompting else { return }
+        guard let pid = processID() else { playback = "stopped"; return }
+        prompting = true
+        defer { prompting = false }
+        let player = player
+        _ = await Task.detached(priority: .userInitiated) {
+            let reader = MusicPlayerReader(pid, player: player)
+            if reader.permission(prompt: false) == errAEEventWouldRequireUserConsent { _ = reader.permission(prompt: true) }
+        }.value
+        guard enabled else { return }
+        if let reading { await reading.value }
+        permissionRetry = -.infinity
+        invalidateClock()
+        _ = await clockForViewer()
+    }
+
+    func transport(_ action: PlayerTransport) async -> String {
+        guard let pid = processID() else { return player.rawValue + "Offline" }
+        let player = player
+        let result = await Task.detached(priority: .userInitiated) { MusicPlayerReader(pid, player: player).transport(action) }.value
+        if result == "ok" || result == player.rawValue + "Unavailable" { invalidateClock() }
+        return result
+    }
+
+    func seek(trackID: String, to seconds: Double) async -> String {
+        guard let pid = processID() else { return player.rawValue + "Offline" }
+        guard let track = clock?.track, track.id == trackID, seconds.isFinite,
+              (0...track.duration).contains(seconds) else { return "trackChanged" }
+        let player = player
+        let result = await Task.detached(priority: .userInitiated) {
+            MusicPlayerReader(pid, player: player).seek(track: track, to: seconds)
+        }.value
+        if result == "ok" || result == player.rawValue + "Unavailable" { invalidateClock() }
+        return result
+    }
+
+    private func refreshIfNeeded(full: Bool) {
+        guard enabled, reading == nil, now >= permissionRetry, now >= (full ? nextRead : nextStateRead) else { return }
+        if full { nextRead = now + (playback == "paused" ? 30 : 6) }
+        else { nextStateRead = now + 6 }
+        guard let pid = processID() else {
+            playback = "stopped"
+            clock = nil
+            nextRead = now + 60
+            nextStateRead = .infinity
+            return
+        }
+        let ticket = revision, previous = clock?.track, player = player
+        reading = Task { [weak self] in
+            let result = await Task.detached(priority: .utility) { MusicPlayerReader(pid, player: player).read(full: full, previous: previous) }.value
+            guard let self, !Task.isCancelled else { return }
+            reading = nil
+            guard enabled, revision == ticket else { return }
+            switch result {
+            case .unauthorized:
+                clock = nil
+                permissionRetry = now + 60
+            case .noClock(let state):
+                clock = nil
+                if let state {
+                    playback = state
+                    nextStateRead = .infinity
+                    clockUnavailable = full && state == "playing"
+                } else { nextStateRead = now + 6 }
+            case .sample(let sample):
+                playback = sample.playing ? "playing" : "paused"
+                nextStateRead = .infinity
+                clockUnavailable = false
+                clock = sample
+            }
+        }
+    }
+}
+
+
+enum PlayerTransport: String {
     case playpause, previous, next
 
     var eventID: AEEventID {
@@ -245,7 +357,7 @@ enum SpotifyTransport: String {
     }
 }
 
-private struct SpotifyTrack {
+private struct PlayerTrack {
     let id: String
     let title: String
     let artist: String
@@ -253,8 +365,8 @@ private struct SpotifyTrack {
     let duration: Double
 }
 
-private struct SpotifyClock {
-    let track: SpotifyTrack
+private struct PlayerClock {
+    let track: PlayerTrack
     let position: Double
     let measured: Double
     let playing: Bool
@@ -266,25 +378,29 @@ private struct SpotifyClock {
     }
 }
 
-private enum SpotifyReading {
+private enum PlayerReading {
     case unauthorized
     case noClock(String?)
-    case sample(SpotifyClock)
+    case sample(PlayerClock)
 }
 
-// Property codes are from Spotify.app's bundled Spotify.sdef. PID addressing
-// keeps a late read from relaunching Spotify if it quits mid-request.
-private final class SpotifyReader {
+// Both players expose Apple Events. PID addressing avoids relaunching a player
+// that closes while a request is in flight.
+private final class MusicPlayerReader {
     private let target: NSAppleEventDescriptor
+    private let player: MusicPlayer
     private var readStatus: OSStatus = noErr
-    init(_ pid: pid_t) { target = NSAppleEventDescriptor(processIdentifier: pid) }
+    init(_ pid: pid_t, player: MusicPlayer) {
+        target = NSAppleEventDescriptor(processIdentifier: pid)
+        self.player = player
+    }
 
     func permission(prompt: Bool, eventClass: AEEventClass = AEEventClass(kAECoreSuite),
                     eventID: AEEventID = AEEventID(kAEGetData)) -> OSStatus {
         AEDeterminePermissionToAutomateTarget(target.aeDesc, eventClass, eventID, prompt)
     }
 
-    func read(full: Bool, previous: SpotifyTrack?) -> SpotifyReading {
+    func read(full: Bool, previous: PlayerTrack?) -> PlayerReading {
         let access = permission(prompt: false)
         guard access == noErr else { return readFailure(access) }
         readStatus = noErr
@@ -292,7 +408,7 @@ private final class SpotifyReader {
         return readStatus == noErr ? result : readFailure(readStatus)
     }
 
-    private func readFailure(_ status: OSStatus) -> SpotifyReading {
+    private func readFailure(_ status: OSStatus) -> PlayerReading {
         switch status {
         case OSStatus(errAEEventNotPermitted), OSStatus(errAEEventWouldRequireUserConsent): return .unauthorized
         case OSStatus(procNotFound): return .noClock("stopped")
@@ -300,8 +416,8 @@ private final class SpotifyReader {
         }
     }
 
-    func transport(_ action: SpotifyTransport) -> String {
-        let suite: AEEventClass = 0x73706679 // spfy
+    func transport(_ action: PlayerTransport) -> String {
+        let suite = player.eventClass
         let command = action.eventID
         let access = permission(prompt: false, eventClass: suite, eventID: command)
         guard access == noErr else { return transportResult(access) }
@@ -311,13 +427,14 @@ private final class SpotifyReader {
         return sendControl(event)
     }
 
-    func seek(trackID: String, to seconds: Double) -> String {
+    func seek(track: PlayerTrack, to seconds: Double) -> String {
         let suite = AEEventClass(kAECoreSuite), command = AEEventID(kAESetData)
         let access = permission(prompt: false, eventClass: suite, eventID: command)
         guard access == noErr else { return transportResult(access) }
         guard let current = property("pTrk", of: .null()),
-              get("ID  ", of: current)?.stringValue == trackID else { return "trackChanged" }
-        guard let position = property("pPos", of: .null()) else { return "spotifyUnavailable" }
+              readTrack(current, previous: nil)?.id == track.id else { return "trackChanged" }
+        guard seconds.isFinite, (0...track.duration).contains(seconds) else { return "trackChanged" }
+        guard let position = property("pPos", of: .null()) else { return player.rawValue + "Unavailable" }
         let event = NSAppleEventDescriptor(eventClass: suite, eventID: command, targetDescriptor: target,
                                            returnID: AEReturnID(kAutoGenerateReturnID),
                                            transactionID: AETransactionID(kAnyTransactionID))
@@ -338,9 +455,9 @@ private final class SpotifyReader {
     private func transportResult(_ status: OSStatus) -> String {
         switch status {
         case noErr: return "ok"
-        case OSStatus(errAEEventNotPermitted), OSStatus(errAEEventWouldRequireUserConsent): return "spotifyPermission"
-        case OSStatus(procNotFound): return "spotifyOffline"
-        default: return "spotifyUnavailable"
+        case OSStatus(errAEEventNotPermitted), OSStatus(errAEEventWouldRequireUserConsent): return player.rawValue + "Permission"
+        case OSStatus(procNotFound): return player.rawValue + "Offline"
+        default: return player.rawValue + "Unavailable"
         }
     }
 
@@ -380,29 +497,34 @@ private final class SpotifyReader {
         }
     }
 
-    func sample(previous: SpotifyTrack?) -> SpotifyReading {
+    func sample(previous: PlayerTrack?) -> PlayerReading {
         guard let state = playerState() else { return .noClock(nil) }
         guard state != "stopped" else { return .noClock(state) }
         let playing = state == "playing"
         guard let current = property("pTrk", of: .null()),
-              let id = get("ID  ", of: current)?.stringValue, !id.isEmpty else { return .noClock(state) }
-        let track: SpotifyTrack
-        if let previous, previous.id == id {
-            track = previous
-        } else {
-            guard let title = get("pnam", of: current)?.stringValue, !title.isEmpty,
-                  let artist = get("pArt", of: current)?.stringValue,
-                  let album = get("pAlb", of: current)?.stringValue,
-                  let milliseconds = get("pDur", of: current)?.coerce(toDescriptorType: typeIEEE64BitFloatingPoint)?.doubleValue,
-                  milliseconds.isFinite, milliseconds > 0 else { return .noClock(state) }
-            // Spotify desktop exposes track.duration in milliseconds and player.position in seconds.
-            track = SpotifyTrack(id: id, title: title, artist: artist, album: album, duration: milliseconds / 1000)
-        }
+              let track = readTrack(current, previous: previous) else { return .noClock(state) }
         guard let position = get("pPos")?.coerce(toDescriptorType: typeIEEE64BitFloatingPoint)?.doubleValue,
               position.isFinite, position >= 0 else { return .noClock(state) }
         let measured = ProcessInfo.processInfo.systemUptime
-        guard get("ID  ", of: current)?.stringValue == id else { return .noClock(state) }
+        guard readTrack(current, previous: track)?.id == track.id else { return .noClock(state) }
         return .sample(.init(track: track, position: position, measured: measured, playing: playing))
+    }
+
+    private func readTrack(_ current: NSAppleEventDescriptor, previous: PlayerTrack?) -> PlayerTrack? {
+        let id = player.trackID(get(player.identifierProperty, of: current)?.stringValue)
+        if let id, let previous, previous.id == id { return previous }
+        guard id != nil || player == .appleMusic,
+              let title = get("pnam", of: current)?.stringValue, !title.isEmpty,
+              let artist = get("pArt", of: current)?.stringValue,
+              let album = get("pAlb", of: current)?.stringValue,
+              let rawDuration = get("pDur", of: current)?.coerce(toDescriptorType: typeIEEE64BitFloatingPoint)?.doubleValue,
+              rawDuration.isFinite, rawDuration > 0 else { return nil }
+        let duration = player == .spotify ? rawDuration / 1000 : rawDuration
+        let metadata = [title, artist, album, String(duration)]
+        let fingerprint = SHA256.hash(data: (try? JSONEncoder().encode(metadata)) ?? Data())
+            .map { String(format: "%02x", $0) }.joined()
+        return PlayerTrack(id: id ?? "appleMusic:metadata:" + fingerprint, title: title, artist: artist,
+                           album: album, duration: duration)
     }
 }
 

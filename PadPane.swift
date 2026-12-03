@@ -152,6 +152,9 @@ final class PadSession: ObservableObject {
                 let obsRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty
                 info["obsRunning"] = obsRunning
                 info["favoritesRevision"] = favorites.revision
+                info["musicPlayer"] = deck.selectedPlayer.rawValue
+                info["musicPlayerName"] = deck.selectedPlayer.name
+                info["musicPreference"] = deck.playerPreference.rawValue
                 if expected == "awake" { info["awake"] = awake.snapshot() }
                 if obsRunning && (expected == "workspace" || expected == "auto") {
                     info["discordDeafen"] = mic.readHeadphones()
@@ -164,7 +167,10 @@ final class PadSession: ObservableObject {
                         if let clock { info["lyricClock"] = clock }
                     }
                     info["lyricTextState"] = wantsLyrics ? textLyrics.state : "waiting"
-                    info["spotifyPermissionNeeded"] = deck.needsSpotifyPermission
+                    if wantsLyrics, let revision = textLyrics.contentRevision { info["lyricRevision"] = revision }
+                    info["musicPermissionNeeded"] = deck.needsPlayerPermission
+                    info["musicClockUnavailable"] = deck.clockUnavailable
+                    info["spotifyPermissionNeeded"] = deck.selectedPlayer == .spotify && deck.needsPlayerPermission
                 }
                 guard let data = try? JSONSerialization.data(withJSONObject: info) else { return PadResponse(409) }
                 return PadResponse(200, "application/json", data)
@@ -227,6 +233,10 @@ final class PadSession: ObservableObject {
                 let result = await mic.toggle(expected: expected)
                 let data = (try? JSONSerialization.data(withJSONObject: ["mic": result.state, "code": result.code])) ?? Data()
                 return PadResponse(result.code == "ok" ? 200 : 409, "application/json", data)
+            case "/action/music-source":
+                guard let expected, let preference = PlaybackPreference(rawValue: expected) else { return PadResponse(400) }
+                deck.selectPlayer(preference)
+                return .json(["preference": preference.rawValue])
             case "/action/seek":
                 let parts = expected?.split(separator: "|", maxSplits: 1) ?? []
                 guard parts.count == 2, let seconds = Double(parts[0]), seconds.isFinite, seconds >= 0,
@@ -234,8 +244,9 @@ final class PadSession: ObservableObject {
                 let code = await deck.seek(trackID: id, to: seconds)
                 return .json(["code": code], status: code == "ok" ? 200 : 409)
             case "/action/playpause", "/action/previous", "/action/next":
-                guard let action = SpotifyTransport(rawValue: String(path.dropFirst("/action/".count))) else { return PadResponse(400) }
-                let code = await deck.spotifyTransport(action)
+                guard let action = PlayerTransport(rawValue: String(path.dropFirst("/action/".count))) else { return PadResponse(400) }
+                if let expected, MusicPlayer(rawValue: expected) == nil { return PadResponse(400) }
+                let code = await deck.transport(action, expectedPlayer: expected.flatMap(MusicPlayer.init(rawValue:)))
                 let data = (try? JSONSerialization.data(withJSONObject: ["code": code])) ?? Data()
                 return PadResponse(code == "ok" ? 200 : 409, "application/json", data)
             case "/action/obs" where !NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty:
@@ -283,17 +294,19 @@ struct PadPane: View {
     @ObservedObject var session: PadSession
     @ObservedObject private var server: PadServer
     @ObservedObject private var source: LyricsSource
+    @ObservedObject private var deck: DesktopDeck
     @State private var links: [PadAddress] = []
     @State private var selected = ""
     @State private var hasAX = AXIsProcessTrusted()
     @State private var copied = false
-    @State private var spotifyStatus = ""
+    @State private var playerStatus = ""
     @State private var authorizing = false
 
     init(session: PadSession) {
         self.session = session
         self.server = session.server
         self.source = session.source
+        self.deck = session.deck
     }
 
     var body: some View {
@@ -309,7 +322,7 @@ struct PadPane: View {
                             Text("Lyricify 視窗").tag(true)
                         }.pickerStyle(.segmented)
                         if !session.shareVideo {
-                            Text("iPad 依 Spotify 的播放進度逐行顯示。查看歌詞時，GlimmerCue 會用歌名、藝人、專輯和曲長向 LRCLIB 查詢。")
+                            Text("iPad 依 Spotify 或 Apple Music 的播放進度逐行顯示。GlimmerCue 會用歌名、藝人、專輯和曲長向 LRCLIB、網易雲音樂和 QQ 音樂查詢。")
                                 .font(.callout)
                         } else {
                             Text(source.notice).font(.callout)
@@ -326,23 +339,27 @@ struct PadPane: View {
                                     .font(.caption).foregroundStyle(.secondary)
                             }
                         }
-                        Button("連接 Spotify 播放進度") {
+                        Picker("播放來源", selection: Binding(get: { deck.playerPreference }, set: { deck.selectPlayer($0) })) {
+                            ForEach(PlaybackPreference.allCases) { preference in Text(preference.name).tag(preference) }
+                        }.pickerStyle(.segmented).disabled(authorizing)
+                        Button("連接 \(deck.selectedPlayer.name) 播放進度") {
                             Task {
                                 authorizing = true
-                                await session.deck.authorizeSpotify()
-                                if session.deck.lyricClock != nil {
-                                    spotifyStatus = "已連接 Spotify。"
-                                } else if session.deck.needsSpotifyPermission {
-                                    spotifyStatus = "請在「系統設定 → 隱私權與安全性 → 自動化」允許 GlimmerCue控制 Spotify。"
-                                } else if session.deck.playback == "stopped" {
-                                    spotifyStatus = "請在 Mac 上的 Spotify 選一首歌，再按連接。"
+                                await deck.authorizePlayer()
+                                let name = deck.selectedPlayer.name
+                                if deck.lyricClock != nil {
+                                    playerStatus = "已連接 \(name)。"
+                                } else if deck.needsPlayerPermission {
+                                    playerStatus = "請在「系統設定 → 隱私權與安全性 → 自動化」允許 GlimmerCue 控制 \(name)。"
+                                } else if deck.playback == "stopped" {
+                                    playerStatus = "請在 Mac 上的 \(name) 選一首歌，再按連接。"
                                 } else {
-                                    spotifyStatus = "暫時讀不到播放進度。請確認 Spotify 已選取歌曲，再按一次連接。"
+                                    playerStatus = "暫時讀不到播放進度。請確認 \(name) 已選取歌曲，再按一次連接。"
                                 }
                                 authorizing = false
                             }
                         }.disabled(authorizing)
-                        if !spotifyStatus.isEmpty { Text(spotifyStatus).font(.caption) }
+                        if !playerStatus.isEmpty { Text(playerStatus).font(.caption) }
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
                 }
                 HStack {
@@ -418,6 +435,7 @@ struct PadPane: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
         }
         .onAppear { refreshLinks(); hasAX = AXIsProcessTrusted() }
+        .onChange(of: deck.selectedPlayer) { _, _ in playerStatus = "" }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             hasAX = AXIsProcessTrusted()
             session.refreshLoginStatus()

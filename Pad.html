@@ -60,12 +60,15 @@ button:active:enabled { transform: scale(.96); }
 .night-tools #previewNight { border-radius:23px 0 0 23px; }
 #nightOptions { display:grid; place-items:center; min-width:44px; min-height:46px; pointer-events:auto; color:#dbe5e0; background:#131817d9; border:1px solid #ffffff2b; border-left:0; border-radius:0 23px 23px 0; }
 #nightOptions::after { content:""; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); }
-#nightSettings { box-sizing:border-box; width:min(330px,calc(100% - 28px)); padding:22px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
-#nightSettings::backdrop { background:#080c0bb8; }
-#nightSettings h2 { margin:0 0 14px; font-size:20px; }
-#nightSettings label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block:10px; }
-#nightSettings select,#nightSettings button { min-height:44px; padding:7px 12px; font:inherit; color:inherit; background:#303b36; border:1px solid #57635c; border-radius:9px; }
-#nightSettings button { display:block; margin:16px 0 0 auto; }
+#nightSettings,#lyricSettings { box-sizing:border-box; width:min(330px,calc(100% - 28px)); padding:22px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
+#nightSettings::backdrop,#lyricSettings::backdrop { background:#080c0bb8; }
+#nightSettings h2,#lyricSettings h2 { margin:0 0 14px; font-size:20px; }
+#nightSettings label,#lyricSettings label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block:10px; }
+#nightSettings select,#nightSettings button,#lyricSettings select,#lyricSettings button { min-height:44px; padding:7px 12px; font:inherit; color:inherit; background:#303b36; border:1px solid #57635c; border-radius:9px; }
+#nightSettings select,#lyricSettings select { appearance:none; -webkit-appearance:none; height:44px; min-width:0; padding-right:30px;
+  background-image:linear-gradient(45deg,transparent 50%,#d8e9df 50%),linear-gradient(135deg,#d8e9df 50%,transparent 50%);
+  background-position:right 15px center,right 10px center; background-size:5px 5px; background-repeat:no-repeat; }
+#nightSettings button,#lyricSettings button { display:block; margin:16px 0 0 auto; }
 #nightClock,#focusNotice.night-notice {
   position:absolute;
   left:calc(env(safe-area-inset-left, 0px) + clamp(20px, 5vw, 76px));
@@ -237,6 +240,9 @@ header { z-index:2; }
   font-size:calc(clamp(20px,3vw,38px) * var(--lyric-scale,1)); font-weight:400; color:#c0cdc6; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
 #songNotice { margin:auto 0; color:#c6d2cb; font-size:clamp(19px,2.3vw,28px); }
 #songTimeline { display:flex; align-items:center; flex:none; gap:12px; color:#c5d4cb; font:500 13px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+#lyricSettings p { color:#bdcec3; font-size:14px; }
+.song-settings-button { display:flex; flex:none; align-items:center; gap:6px; min-height:44px; padding:0 12px; border:1px solid #4b6456; border-radius:10px; color:#d8e9df; background:#21352b; font-size:14px; }
+.song-settings-button svg { width:18px; height:18px; }
 .song-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
 .song-heading > div { min-width:0; }
 #lyricSize,.lyric-jump { flex:none; min-height:44px; color:#cde4d9; background:#23342c; border:1px solid #476053;
@@ -438,7 +444,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   <canvas id="frame" width="1" height="1" role="img" aria-label="Mac 上的歌詞畫面" hidden></canvas>
   <div id="textSong" hidden>
     <div class="song-heading"><div><h1 id="songTitle"></h1><p id="songArtist"></p></div>
-      <select id="lyricSize" aria-label="歌詞字級"><option value="0.85">字級・小</option><option value="1" selected>字級・標準</option><option value="1.25">字級・大</option><option value="1.5">字級・特大</option></select></div>
+      <button type="button" id="lyricOptions" class="song-settings-button" aria-label="歌詞設定" aria-haspopup="dialog" aria-controls="lyricSettings" title="歌詞設定"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="#24362e"/><circle cx="15" cy="17" r="3" fill="#24362e"/></svg><span>設定</span></button></div>
     <div id="songLines" hidden><p id="songPrev"></p><p id="songCurrent" aria-current="true"></p><p id="songTranslation" hidden></p><p id="songNext"></p></div>
     <p id="songManualLine" aria-live="polite" hidden></p>
     <div id="songPlain" aria-label="完整歌詞" tabindex="0" hidden></div>
@@ -448,7 +454,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       <button type="button" id="plainToggle" aria-pressed="false">全文</button>
     </div>
     <p id="songNotice" role="status" hidden></p>
-    <div id="songTimeline" hidden><button type="button" class="lyric-jump" id="jumpPrev" hidden disabled>上一句</button><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="1" aria-label="Spotify 播放進度" disabled><span id="duration"></span><button type="button" class="lyric-jump" id="jumpNext" hidden disabled>下一句</button></div>
+    <div id="songTimeline" hidden><button type="button" class="lyric-jump" id="jumpPrev" hidden disabled>上一句</button><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="1" aria-label="歌曲播放進度" disabled><span id="duration"></span><button type="button" class="lyric-jump" id="jumpNext" hidden disabled>下一句</button></div>
   </div>
   <figcaption id="lyrics">正在連接 Mac…</figcaption>
 </figure>
@@ -531,6 +537,15 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   </button>
   </div>
 </header>
+<dialog id="lyricSettings" aria-labelledby="lyricSettingsTitle">
+ <form method="dialog">
+  <h2 id="lyricSettingsTitle">歌詞設定</h2>
+  <label>播放來源<select id="musicPlayer"><option value="automatic">自動</option><option value="appleMusic">Apple Music</option><option value="spotify">Spotify</option></select></label>
+  <label>歌詞字級<select id="lyricSize" aria-label="歌詞字級"><option value="0.85">小</option><option value="1" selected>標準</option><option value="1.25">大</option><option value="1.5">特大</option></select></label>
+  <p id="musicConnection" role="status" hidden></p><p id="lyricCredit" hidden></p>
+  <button>完成</button>
+ </form>
+</dialog>
 <dialog id="nightSettings" aria-labelledby="nightSettingsTitle">
   <form method="dialog">
     <h2 id="nightSettingsTitle">夜景設定</h2>
@@ -938,10 +953,30 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     }
     chooseMode(next);
   });
+  el('lyricOptions').addEventListener('click',()=>el('lyricSettings').showModal());
+  el('lyricSettings').addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+  el('musicPlayer').addEventListener('change',async()=>{
+    if (!hasFreshState() || sending || Date.now()<cooldownUntil) return;
+    const preference=el('musicPlayer').value,run=generation;
+    commandSequence++;sending=true;controls();
+    try {
+      const result=await request('/action/music-source','POST','',preference);
+      if (run!==generation) return;
+      if (result.code===401) {needPair();return;}
+      if (result.code===429) {backOff(result.retry);return;}
+      if (result.code!==200) {say('暫時無法切換播放來源。');return;}
+      clearReadings();status('正在切換播放來源',false);
+    } catch {if (run===generation)say('尚未確認來源切換結果，正在更新。');}
+    finally {sending=false;commandSequence++;controls();schedule(0);}
+  });
   const labels = {live:'麥克風開啟', muted:'已靜音', unknown:'麥克風狀態未知', permission:'麥克風待授權', offline:'Discord 未開啟'};
   const reasons = {
     trackChanged:'歌曲已切換，請確認目前曲目再調整進度。',
-    spotifyPermission:'請在 GlimmerCue按「連接 Spotify 播放進度」，並允許控制 Spotify。',
+    spotifyPermission:'請在 Mac 的 GlimmerCue 連接 Spotify 播放進度。',
+    appleMusicPermission:'請在 Mac 的 GlimmerCue 連接 Apple Music 播放進度。',
+    appleMusicOffline:'請先在 Mac 開啟 Apple Music。',
+    appleMusicUnavailable:'Apple Music 尚未確認播放操作，請查看 Mac 上的狀態。',
+    playerChanged:'播放來源已切換，請確認目前播放器再操作。',
     recordingLocationUnavailable:'無法在 Finder 顯示錄影位置，請確認 OBS 的本機錄影資料夾仍存在。',
     spotifyOffline:'請先在 Mac 開啟 Spotify。',
     spotifyUnavailable:'Spotify 尚未確認播放操作，請查看 Mac 上的 Spotify。',
@@ -994,6 +1029,13 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   const mixedPlayIcon = el('playIcon').getAttribute('d');
   function controls() {
+    const musicSelector=el('musicPlayer');
+    musicSelector.disabled=!hasFreshState() || sending || Date.now()<cooldownUntil;
+    if (!sending && musicSelector.value!==(state?.musicPreference || 'automatic')) musicSelector.value=state?.musicPreference || 'automatic';
+    musicSelector.options[0].textContent=state?.musicPlayerName?'自動 · '+state.musicPlayerName:'自動';
+    const needsMusicAccess=state?.musicPermissionNeeded || state?.spotifyPermissionNeeded;
+    visible(el('musicConnection'),!!needsMusicAccess);
+    write(el('musicConnection'),needsMusicAccess?'請在 Mac 的 GlimmerCue 按「連接 '+(state.musicPlayerName || 'Spotify')+' 播放進度」。':'');
     el('seek').disabled = !hasFreshState() || sending || Date.now()<cooldownUntil || el('songTimeline').hidden;
     updateJumpButtons();
     const playing = state?.playback;
@@ -1158,8 +1200,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   const song = el('textSong'), lineGroup = el('songLines'), plain = el('songPlain'), notice = el('songNotice');
   const songCache = new Map();
-  const notices = {waiting:'等待 Spotify 播放音樂。', loading:'正在讀取歌詞…', instrumental:'這首曲目為純音樂。',
-    unavailable:'LRCLIB 尚未找到這個版本的歌詞。若 Lyricify 有歌詞，可在 Mac 改用「Lyricify 視窗」。', limited:'歌詞服務暫時忙碌，請稍候。',
+  const notices = {waiting:'等待 Spotify 或 Apple Music 播放音樂。', loading:'正在讀取歌詞…', instrumental:'這首曲目為純音樂。',
+    unavailable:'目前的歌詞來源尚未找到這個版本。若 Lyricify 有歌詞，可在 Mac 改用「Lyricify 視窗」。', limited:'歌詞服務暫時忙碌，請稍候。',
     offline:'Mac 暫時無法連上歌詞服務。', ready:'正在讀取歌詞…'};
   let anchor = null, trackKey = '', nextLineTimer, lastLine = null, songRequest = null, retryLyricsAt = 0;
   let plainIndex = 0, fullLyrics = false;
@@ -1271,6 +1313,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     visible(song, false); visible(lyrics, true);
     visible(el('songPlainTools'),false); visible(el('songManualLine'),false);
     plainIndex=0; fullLyrics=false;
+    visible(el('lyricCredit'),false);write(el('lyricCredit'),'');
     for (const id of ['songTitle','songArtist','songPrev','songCurrent','songTranslation','songNext','songPlain','songManualLine','songNotice']) write(el(id),'');
   }
   function songMessage(text) {
@@ -1307,6 +1350,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     if (!anchor || song.hidden || !lyricsVisible || document.hidden || state?.lyricTextState !== 'ready') return;
     const data = songCache.get(trackKey);
     if (!data) return;
+    visible(el('lyricCredit'),!!data.source);
+    write(el('lyricCredit'),data.source?'歌詞來源 · '+data.source:'');
     const lines = data.lines;
     if (!lines.length) {
       showPlain(data);
@@ -1341,6 +1386,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   async function loadSong(id) {
     const controller = new AbortController();
+    const version = state?.lyricRevision;
     songRequest = controller;
     const timeout = setTimeout(() => controller.abort(),4500);
     try {
@@ -1350,7 +1396,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       if (res.status === 429) { backOff(res.headers.get('Retry-After')); retryLyricsAt = cooldownUntil; return; }
       if (!res.ok) throw Error('lyrics');
       const data = await res.json();
-      if (songRequest !== controller || id !== trackKey || document.hidden || !lyricsVisible) return;
+      if (songRequest !== controller || id !== trackKey || version !== state?.lyricRevision || document.hidden || !lyricsVisible) return;
       if (data.trackID !== id || !Array.isArray(data.lines) || typeof data.plain !== 'string') throw Error('lyrics');
       const sorted = data.lines.filter(line => Number.isFinite(line?.time) && line.time >= 0 && typeof line.text === 'string')
         .sort((a,b) => a.time-b.time);
@@ -1363,7 +1409,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
         else if (text && text!==prior.text && !prior.alternates.includes(text)) prior.alternates.push(text);
       }
       const plainLines=lines.length?[]:data.plain.split(/\r\n|[\n\r\u2028\u2029]/).map(s=>s.trim()).filter(Boolean);
-      songCache.set(id,{lines,plain:data.plain,plainLines});
+      songCache.set(id,{lines,plain:data.plain,plainLines,version,source:typeof data.source==='string'?data.source:''});
       if (songCache.size > 8) songCache.delete(songCache.keys().next().value);
       renderSong();
     } catch {
@@ -1380,10 +1426,11 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     visible(lyrics,false); visible(song,true);
     updateTimeline(id ? c : null);
     write(el('songTitle'),id ? c.title || '' : '文字歌詞');
-    write(el('songArtist'),id ? c.artist || '' : '');
+    write(el('songArtist'),id ? [c.artist,data.musicPlayerName].filter(Boolean).join(' · ') : data.musicPlayerName || '');
     if (!id) {
-      songMessage(data.spotifyPermissionNeeded === true ? '請在 GlimmerCue按「連接 Spotify 播放進度」，並允許讀取。'
-        : ['unknown','playing'].includes(data.playback) ? '正在讀取 Spotify 播放進度…' : notices.waiting);
+      songMessage(data.musicPermissionNeeded || data.spotifyPermissionNeeded ? '請在 Mac 的 GlimmerCue 連接 '+(data.musicPlayerName || 'Spotify')+' 播放進度。'
+        : data.musicClockUnavailable ? '這個節目目前無法取得曲目與播放進度。'
+        : ['unknown','playing'].includes(data.playback) ? '正在讀取播放進度…' : notices.waiting);
       return;
     }
     const now = performance.now();
@@ -1394,6 +1441,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       songRequest?.abort(); songRequest = null;
       songMessage(notices[data.lyricTextState] || notices.waiting); return;
     }
+    if (songCache.has(id) && songCache.get(id).version !== data.lyricRevision) songCache.delete(id);
     if (songCache.has(id)) { renderSong(); return; }
     if (Date.now() < retryLyricsAt) return;
     songMessage(notices.loading);
@@ -1491,6 +1539,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   function enterNight(preview) {
     if (!window.nightStreet || asleep || sending || document.hidden) return false;
     if (nightSettings.open) nightSettings.close();
+    if (el('lyricSettings').open) el('lyricSettings').close();
     asleep = true; previewingNight = preview;
     if (preview) {
       generation++; clearTimeout(timer); cancelPoll();
@@ -1510,7 +1559,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   function maybeSleep(playback) {
     if (playback === 'playing') lastActivity = performance.now();
     const delay=Number(nightDelay.value)*60000;
-    if (!token || !delay || nightSettings.open || performance.now()-lastActivity < delay || (activeDetail==='obs' && (mode==='obs' || ['recording','paused'].includes(detailData?.record)))) return false;
+    if (!token || !delay || nightSettings.open || el('lyricSettings').open || performance.now()-lastActivity < delay || (activeDetail==='obs' && (mode==='obs' || ['recording','paused'].includes(detailData?.record)))) return false;
     return enterNight(false);
   }
   async function poll() {
@@ -1914,7 +1963,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const run = generation;
     commandSequence++; sending = true; controls(); say('');
     try {
-      const res = await request('/action/' + action,'POST',expected,id==='discord-deafen'?state.discordDeafen:controlState);
+      const res = await request('/action/' + action,'POST',expected,id==='discord-deafen'?state.discordDeafen:['previous','playpause','next'].includes(id)?state.musicPlayer || '':controlState);
       if (run !== generation) return;
       if (res.code === 401) { needPair(); return; }
       if (res.code === 429) { const seconds = backOff(res.retry); say('請稍候 ' + seconds + ' 秒再操作。'); return; }
@@ -1932,7 +1981,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
         say(reasons[res.data?.code] || (res.code === 403 ? '控制請求遭拒，請重新整理本頁。' : 'Mac 未完成指令，請確認 App 狀態。'));
       }
     } catch {
-      if (run === generation) say(id === 'mic' ? '尚未確認靜音結果，正在更新狀態。' : (actionDone[id] ? '操作結果尚未確認，請查看 Mac。' : '尚未確認播放結果，請查看 Spotify。'));
+      if (run === generation) say(id === 'mic' ? '尚未確認靜音結果，正在更新狀態。' : (actionDone[id] ? '操作結果尚未確認，請查看 Mac。' : '尚未確認播放結果，請查看目前的播放器。'));
     } finally {
       sending = false; commandSequence++; controls(); schedule(0);
       if (launchObs && activeDetail==='obs') queueDetail(0);
@@ -1971,7 +2020,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   fullscreen.addEventListener('click',toggleFull);
   for (const e of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(e,() => cinema(nativeFull()));
   stage.addEventListener('click', event => {
-    if (showingDeck || (frame.hidden && song.hidden) || event.target.closest('#songPlain,#songTimeline,#lyricSize')) return;
+    if (showingDeck || (frame.hidden && song.hidden) || event.target.closest('button,input,select,#songPlain,#songTimeline')) return;
     clearTimeout(hideTimer);
     el('fullscreenHint').hidden = true;
     document.body.classList.toggle('controls-hidden');

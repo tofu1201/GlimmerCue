@@ -53,9 +53,15 @@ final class TextLyrics {
         let data: Data?
         let expires: Date
         let failures: Int
+        let revision: String
         var used: Int
     }
     private let session: URLSession
+    private let supplemental: LyricsProviders
+    var contentRevision: String? {
+        guard let current, state == "ready" else { return nil }
+        return cache[current]?.revision
+    }
     private var cache: [Track: Entry] = [:]
     private var useCount = 0
     private var current: Track?
@@ -71,6 +77,7 @@ final class TextLyrics {
         configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
         configuration.timeoutIntervalForResource = 12
         session = URLSession(configuration: configuration, delegate: LyricsRedirectPolicy(), delegateQueue: nil)
+        supplemental = LyricsProviders(configuration: configuration)
     }
 
     func update(_ clock: [String: Any]?, fetch: Bool) {
@@ -86,7 +93,6 @@ final class TextLyrics {
             return
         }
         guard fetch else { state = "waiting"; return }
-        guard limitedUntil <= now else { state = "limited"; return }
         guard pending == nil else { return }
         state = "loading"
         let ticket = generation
@@ -94,29 +100,70 @@ final class TextLyrics {
             guard let self else { return }
             defer { if generation == ticket { pending = nil } }
             do {
-                var outcome = try await lookup(track, via: .exact, ticket: ticket)
-                switch outcome {
-                case .noMatch, .rejected:
-                    outcome = try await search(track, ticket: ticket)
-                case .ready(_, let words?):
-                    // Prefer a timed copy of the same lyrics, keeping the existing
-                    // text if the provider has none or asks us to wait.
-                    if let timed = try? await search(track, ticket: ticket, timedWords: words),
-                       case .ready(_, nil) = timed { outcome = timed }
-                default: break
-                }
+                let result = try await resolve(track, ticket: ticket)
                 guard generation == ticket else { return }
-                switch outcome {
-                case .ready(let data, _): store(track, "ready", data: data, ttl: 7 * 86400)
+                switch result {
+                case .ready(let data, let plainWords): store(track, "ready", data: data, ttl: plainWords == nil ? 7 * 86400 : 300)
                 case .instrumental: store(track, "instrumental", ttl: 7 * 86400)
                 case .noMatch, .rejected: store(track, "unavailable", ttl: 3600)
-                case .limited: state = "limited"
+                case .limited:
+                    let retries = [limitedUntil, supplemental.nextRetry].filter { $0 > Date() }
+                    store(track, "limited", ttl: max(1, min(60, retries.min()?.timeIntervalSinceNow ?? 60)))
                 }
             } catch {
                 guard generation == ticket else { return }
                 transientFailure(track)
             }
         }
+    }
+
+    private func resolve(_ track: Track, ticket: UUID) async throws -> Outcome {
+        var outcome: Outcome = .noMatch
+        var failed = false
+        do {
+            outcome = try await lookup(track, via: .exact, ticket: ticket)
+            switch outcome {
+            case .noMatch, .rejected: outcome = try await search(track, ticket: ticket)
+            case .ready(_, let words?):
+                if let timed = try? await search(track, ticket: ticket, timedWords: words),
+                   case .ready(_, nil) = timed { outcome = timed }
+            default: break
+            }
+        } catch {
+            if error is CancellationError || Task.isCancelled { throw CancellationError() }
+            failed = true
+        }
+        try Task.checkCancellation()
+        guard generation == ticket else { throw CancellationError() }
+        switch outcome {
+        case .ready(_, nil), .instrumental: return outcome
+        default: break
+        }
+        let extra = try await supplemental.lookup(title: track.title, artist: track.artist, album: track.album, duration: track.duration)
+        guard generation == ticket else { throw CancellationError() }
+        if let lyrics = extra.lyrics {
+            let lines = Self.parse(lyrics.text)
+            let timed = lines.contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            if timed || !Self.isReady(outcome) {
+                let plain = timed ? lines.map(\.text).joined(separator: "\n") : lyrics.text
+                let payload = Payload(trackID: track.id, lines: timed ? lines : [], plain: plain, source: lyrics.source)
+                return .ready(try JSONEncoder().encode(payload), plainWords: timed ? nil : plain)
+            }
+        }
+        if Self.isReady(outcome) { return outcome }
+        if case .limited = outcome { return .limited }
+        if extra.limited { return .limited }
+        if failed || extra.failed { throw URLError(.cannotConnectToHost) }
+        return outcome
+    }
+
+    private static func isReady(_ outcome: Outcome) -> Bool {
+        if case .ready = outcome { return true }
+        return false
+    }
+
+    static func hasTimedLines(_ text: String) -> Bool {
+        parse(text).contains { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 
     private func search(_ track: Track, ticket: UUID, timedWords: String? = nil) async throws -> Outcome {
@@ -192,7 +239,7 @@ final class TextLyrics {
 
     private func store(_ track: Track, _ status: String, data: Data? = nil, ttl: TimeInterval, failures: Int = 0) {
         useCount += 1
-        cache[track] = Entry(state: status, data: data, expires: Date().addingTimeInterval(ttl), failures: failures, used: useCount)
+        cache[track] = Entry(state: status, data: data, expires: Date().addingTimeInterval(ttl), failures: failures, revision: UUID().uuidString, used: useCount)
         while cache.count > 100 || cache.values.reduce(0, { $0 + ($1.data?.count ?? 0) }) > 8 * 1024 * 1024 {
             guard let oldest = cache.min(by: { $0.value.used < $1.value.used })?.key else { break }
             cache.removeValue(forKey: oldest)
@@ -200,7 +247,7 @@ final class TextLyrics {
         state = status
     }
 
-    private static func retryDelay(_ header: String?) -> TimeInterval {
+    static func retryDelay(_ header: String?) -> TimeInterval {
         guard let header else { return 60 }
         if let seconds = Double(header), seconds.isFinite { return max(1, seconds) }
         let fmt = DateFormatter()
@@ -226,6 +273,7 @@ final class TextLyrics {
         let trackID: String
         let lines: [Line]
         let plain: String
+        let source: String
     }
 
     // Two releases with identical metadata can still supply different lyrics.
@@ -246,7 +294,7 @@ final class TextLyrics {
             let timedWords = parsed.map(\.text).joined(separator: "\n")
             let hasTimedWords = timedWords.contains { !$0.isWhitespace }
             guard hasTimedWords || !plain.isEmpty else { return nil }
-            payload = Payload(trackID: trackID, lines: hasTimedWords ? parsed : [], plain: plain)
+            payload = Payload(trackID: trackID, lines: hasTimedWords ? parsed : [], plain: plain, source: "LRCLIB")
             words = (hasTimedWords ? timedWords : plain).precomposedStringWithCanonicalMapping
                 .split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
         }
@@ -335,9 +383,9 @@ final class TextLyrics {
     }
 }
 
-private final class LyricsRedirectPolicy: NSObject, URLSessionTaskDelegate {
+final class LyricsRedirectPolicy: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
-        completionHandler(request.url?.scheme == "https" && request.url?.host == "lrclib.net" ? request : nil)
+        completionHandler(request.url?.scheme == "https" && ["lrclib.net", "music.163.com", "u6.y.qq.com", "c.y.qq.com"].contains(request.url?.host ?? "") ? request : nil)
     }
 }

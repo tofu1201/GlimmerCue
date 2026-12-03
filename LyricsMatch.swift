@@ -45,6 +45,10 @@ enum LyricsMatch {
         return traditional == raw ? [raw] : [raw, (baseTitle(traditional.title), traditional.artist)]
     }
 
+    static func supplementalQuery(title: String, artist: String) -> String {
+        simplified(searchArtist(artist) + " " + baseTitle(searchTitle(title)))
+    }
+
     private static func hasHan(_ text: String) -> Bool {
         text.unicodeScalars.contains { (0x3400...0x9fff).contains($0.value) || (0x20000...0x323af).contains($0.value) }
     }

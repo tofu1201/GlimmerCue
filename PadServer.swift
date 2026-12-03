@@ -414,7 +414,7 @@ final class PadServer: ObservableObject {
             if !contacted { contacted = true; message = "控制板已連線" }
             return await handle(path, path == "/state" ? fields["x-lyrics-view"] : nil)
         }
-        guard method == "POST", ["/action/mic", "/action/previous", "/action/next", "/action/playpause", "/action/seek",
+        guard method == "POST", ["/action/mic", "/action/previous", "/action/next", "/action/playpause", "/action/seek", "/action/music-source",
                                  "/action/downloads", "/action/discord", "/action/obs", "/action/obs-show-recording",
                                  "/action/obs-record-start", "/action/obs-record-stop", "/action/obs-record-pause", "/action/obs-record-resume",
                                  "/action/obs-scene", "/action/obs-audio-mute", "/action/obs-audio-unmute", "/action/discord-deafen",
