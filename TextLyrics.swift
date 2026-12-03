@@ -3,12 +3,12 @@ import Foundation
 @MainActor
 final class TextLyrics {
     private(set) var state = "waiting"
-    private enum Endpoint { case exact, search }
+    private enum Endpoint { case exact, search(title: String, artist: String) }
     private enum Outcome { case ready(Data, plainWords: String?), instrumental, noMatch, rejected, limited }
 
     private struct Track: Hashable {
         let id: String, title: String, artist: String, album: String
-        let duration: Int
+        let duration: Double
         init?(_ clock: [String: Any]?) {
             guard let clock, let id = clock["trackID"] as? String, !id.isEmpty,
                   let title = clock["title"] as? String, !title.isEmpty,
@@ -19,7 +19,7 @@ final class TextLyrics {
             self.title = title
             self.artist = artist
             album = clock["album"] as? String ?? ""
-            duration = Int(seconds.rounded())
+            duration = seconds
         }
 
         func request(_ endpoint: Endpoint) -> URLRequest {
@@ -31,12 +31,12 @@ final class TextLyrics {
                 components.path = "/api/get"
                 var items = [URLQueryItem(name: "track_name", value: title), URLQueryItem(name: "artist_name", value: artist)]
                 if !album.isEmpty { items.append(URLQueryItem(name: "album_name", value: album)) }
-                items.append(URLQueryItem(name: "duration", value: String(duration)))
+                items.append(URLQueryItem(name: "duration", value: String(Int(duration.rounded()))))
                 components.queryItems = items
-            case .search:
+            case .search(let title, let artist):
                 components.path = "/api/search"
-                components.queryItems = [URLQueryItem(name: "track_name", value: LyricsMatch.searchTitle(title)),
-                                         URLQueryItem(name: "artist_name", value: LyricsMatch.searchArtist(artist))]
+                components.queryItems = [URLQueryItem(name: "track_name", value: title),
+                                         URLQueryItem(name: "artist_name", value: artist)]
             }
             components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
             var request = URLRequest(url: components.url!)
@@ -95,13 +95,15 @@ final class TextLyrics {
             defer { if generation == ticket { pending = nil } }
             do {
                 var outcome = try await lookup(track, via: .exact, ticket: ticket)
-                if case .noMatch = outcome {
-                    outcome = try await lookup(track, via: .search, ticket: ticket)
-                } else if case .ready(_, let words?) = outcome {
-                    // /get sometimes has only text even though /search lists a timed
-                    // copy of the same recording. Keep the text if the search fails.
-                    if let timed = try? await lookup(track, via: .search, ticket: ticket, timedWords: words),
+                switch outcome {
+                case .noMatch, .rejected:
+                    outcome = try await search(track, ticket: ticket)
+                case .ready(_, let words?):
+                    // Prefer a timed copy of the same lyrics, keeping the existing
+                    // text if the provider has none or asks us to wait.
+                    if let timed = try? await search(track, ticket: ticket, timedWords: words),
                        case .ready(_, nil) = timed { outcome = timed }
+                default: break
                 }
                 guard generation == ticket else { return }
                 switch outcome {
@@ -115,6 +117,30 @@ final class TextLyrics {
                 transientFailure(track)
             }
         }
+    }
+
+    private func search(_ track: Track, ticket: UUID, timedWords: String? = nil) async throws -> Outcome {
+        var plainFallback: Outcome?
+        var referenceWords = timedWords
+        for query in LyricsMatch.searchQueries(title: track.title, artist: track.artist) {
+            let outcome: Outcome
+            do {
+                outcome = try await lookup(track, via: .search(title: query.title, artist: query.artist),
+                                           ticket: ticket, timedWords: referenceWords)
+            } catch {
+                if let plainFallback { return plainFallback }
+                throw error
+            }
+            switch outcome {
+            case .noMatch: continue
+            case .ready(_, let words?):
+                plainFallback = outcome
+                referenceWords = words
+            case .limited, .rejected: return plainFallback ?? outcome
+            default: return outcome
+            }
+        }
+        return plainFallback ?? .noMatch
     }
 
     private func lookup(_ track: Track, via endpoint: Endpoint, ticket: UUID, timedWords: String? = nil) async throws -> Outcome {
@@ -238,20 +264,24 @@ final class TextLyrics {
         }
         let ranked = records.compactMap { record -> (Int, Record)? in
             let score = LyricsMatch.score(title: track.title, artist: track.artist, album: track.album,
-                                          duration: Double(track.duration), candidateTitle: record.trackName,
+                                          duration: track.duration, candidateTitle: record.trackName,
                                           candidateArtist: record.artistName, candidateAlbum: record.albumName,
                                           candidateDuration: record.duration)
             return score.map { ($0, record) }
         }.sorted { $0.0 > $1.0 }
+
+        func sameWords(_ lhs: String, _ rhs: String) -> Bool {
+            lhs == rhs || LyricsMatch.simplified(lhs) == LyricsMatch.simplified(rhs)
+        }
 
         var winner: Candidate?
         var winningScore: Int?
         for (score, record) in ranked {
             if let winningScore, score < winningScore { break }
             guard let item = Candidate(record, trackID: track.id) else { continue }
-            if let timedWords, item.words != timedWords || item.payload?.lines.isEmpty != false { continue }
+            if let timedWords, !sameWords(item.words, timedWords) || item.payload?.lines.isEmpty != false { continue }
             if let previous = winner {
-                guard previous.words == item.words else { return .noMatch }
+                guard sameWords(previous.words, item.words) else { return .noMatch }
                 if previous.payload?.lines.isEmpty == true && item.payload?.lines.isEmpty == false {
                     winner = item
                 }

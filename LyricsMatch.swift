@@ -13,12 +13,45 @@ enum LyricsMatch {
         pattern: #"(?i)\b(?:live|remix|mix|acoustic|instrumental|karaoke|demo|remaster(?:ed)?|edit|version|unplugged|sped up|slowed)\b|現場|现场|伴奏|純音樂|纯音乐|不插電|不插电"#
     )
     private static let liveAlbum = try! NSRegularExpression(
-        pattern: #"(?i)(?:\blive\s+(?:at|in|from|on)\b|\bMTV\s+unplugged\b|演唱會現場|演唱会现场)"#
+        pattern: #"(?i)(?:\blive\s+(?:at|in|from|on)\b|\bMTV\s+unplugged\b|演唱會|演唱会|\blive\s*(?:[)\]]|$))"#
     )
 
-    static func searchTitle(_ title: String) -> String { titleParts(title).title }
+    private static let liveSuffix = try! NSRegularExpression(
+        pattern: #"(?i)(?:\s*[(\[]\s*(?:live(?:\s*version|版)?|現場版?|现场版?)\s*[)\]]|\s+[-–—]\s*(?:live(?:\s*version|版)?|現場版?|现场版?))\s*$"#
+    )
+
+    private static func baseTitle(_ text: String) -> String {
+        let stripped = liveSuffix.stringByReplacingMatches(in: text, range: NSRange(text.startIndex..., in: text), withTemplate: "")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return stripped.isEmpty ? text : stripped
+    }
+
+    static func searchTitle(_ title: String) -> String { baseTitle(titleParts(title).title) }
     static func searchArtist(_ artist: String) -> String {
         artistParts(artist).first ?? artist.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    // LRCLIB indexes different Chinese orthographies separately. One alternate
+    // search covers the other script without sending variants for Latin titles.
+    static func searchQueries(title: String, artist: String) -> [(title: String, artist: String)] {
+        let raw = (title: searchTitle(title), artist: searchArtist(artist))
+        let text = raw.title + raw.artist
+        guard hasHan(text), text.range(of: #"[\p{Hiragana}\p{Katakana}\p{Hangul}]"#, options: .regularExpression) == nil else { return [raw] }
+        let simple = (title: simplified(raw.title), artist: simplified(raw.artist))
+        if simple != raw { return [raw, simple] }
+        let transform = StringTransform("Simplified-Traditional")
+        let traditional = (title: raw.title.applyingTransform(transform, reverse: false) ?? raw.title,
+                           artist: raw.artist.applyingTransform(transform, reverse: false) ?? raw.artist)
+        return traditional == raw ? [raw] : [raw, traditional]
+    }
+
+    private static func hasHan(_ text: String) -> Bool {
+        text.unicodeScalars.contains { (0x3400...0x9fff).contains($0.value) || (0x20000...0x323af).contains($0.value) }
+    }
+
+    static func simplified(_ text: String) -> String {
+        guard hasHan(text) else { return text }
+        return text.applyingTransform(StringTransform("Traditional-Simplified"), reverse: false) ?? text
     }
 
     static func score(title: String, artist: String, album: String, duration: Double,
@@ -29,12 +62,22 @@ enum LyricsMatch {
         guard difference <= 3 else { return nil }
 
         let wanted = titleParts(title), found = titleParts(candidateTitle)
-        let titleKey = key(wanted.title)
-        guard !titleKey.isEmpty, titleKey == key(found.title) else { return nil }
-        let albumKey = key(album)
-        let sameAlbum = !albumKey.isEmpty && albumKey == key(candidateAlbum ?? "")
-        if let candidateAlbum, !albumKey.isEmpty, !key(candidateAlbum).isEmpty, !sameAlbum,
-           contains(liveAlbum, album) != contains(liveAlbum, candidateAlbum) { return nil }
+        let wantedBase = baseTitle(wanted.title), foundBase = baseTitle(found.title)
+        let titleKey = key(wantedBase)
+        guard !titleKey.isEmpty, titleKey == key(foundBase) else { return nil }
+        let wantedAlbum = album.precomposedStringWithCompatibilityMapping
+        let foundAlbum = (candidateAlbum ?? "").precomposedStringWithCompatibilityMapping
+        let albumKey = key(wantedAlbum)
+        let wantedLive = wantedBase != wanted.title, foundLive = foundBase != found.title
+        let wantedLiveAlbum = contains(liveAlbum, wantedAlbum), foundLiveAlbum = contains(liveAlbum, foundAlbum)
+        let sameAlbum = !albumKey.isEmpty && (albumKey == key(foundAlbum) ||
+            ((wantedLive || foundLive) && key(baseTitle(wantedAlbum)) == key(baseTitle(foundAlbum))))
+        if wantedLive != foundLive {
+            // Some releases put the live designation only on the album. Require a
+            // matching live album and tight duration before accepting an unmarked title.
+            guard sameAlbum, (wantedLive ? foundLiveAlbum : wantedLiveAlbum), difference <= 1.5 else { return nil }
+        }
+        if !sameAlbum, !albumKey.isEmpty, !foundAlbum.isEmpty, wantedLiveAlbum || foundLiveAlbum { return nil }
 
         let artists = artistParts(artist).map(key).filter { !$0.isEmpty }
         let otherArtists = artistParts(candidateArtist).map(key).filter { !$0.isEmpty }
@@ -63,7 +106,7 @@ enum LyricsMatch {
     }
 
     private static func key(_ text: String) -> String {
-        let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+        let folded = simplified(text).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
                                   locale: Locale(identifier: "en_US_POSIX"))
         // Join punctuation and whitespace consistently, e.g. "Don't" and "Don’t".
         let letters = folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }
