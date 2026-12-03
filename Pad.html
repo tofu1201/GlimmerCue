@@ -140,34 +140,53 @@ body:is(.cinema,.controls-hidden) #mic::before, main:is(:fullscreen, :-webkit-fu
 #viewModes button[aria-pressed="true"] { background:#36453f; color:#e4f6eb; }
 body.controls-hidden #viewModes { visibility:visible; }
 header { z-index:2; }
-#deck { position:absolute; inset:0; display:grid; align-content:safe center; overflow:auto; overscroll-behavior:contain;
-  padding:calc(var(--safe-top) + 70px) max(7vw,var(--safe-left)) calc(var(--safe-bottom) + 95px);
-  background:radial-gradient(ellipse at 10% 4%,#243833 0,transparent 55%),radial-gradient(ellipse at 94% 98%,#322b39 0,transparent 60%),#141817; }
-.deck-content { margin-inline:auto; width:min(100%,780px); }
-.deck-content h1 { margin:0 0 21px; font-weight:650; font-size:clamp(26px,3.7vw,42px); line-height:1.2; letter-spacing:.02em; }
-.deck-tiles { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; }
-.deck-tiles button { --tile:#282f2d; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between;
- grid-column:span 2; min-height:132px; gap:18px; padding:19px; background:var(--tile); border:1px solid #ffffff24;
- box-shadow:0 3px 12px #0002; border-radius:19px; text-align:left; font-weight:600; font-size:18px; }
-.deck-tiles button:disabled { opacity:.58; }
-.deck-tiles svg { width:32px; height:32px; color:var(--ink); }
-#downloads { --tile:#213c34; --ink:#a4eed2; }
-#awake { --tile:#383329; --ink:#f4d49c; }
-#discord { --tile:#33334c; --ink:#c8c3ff; }
-#obs { --tile:#323537; --ink:#e0e3e4; }
-#volume-down, #volume-up { --tile:#30332f; --ink:#e6e8cd; grid-column:span 3; min-height:92px; flex-direction:row; align-items:center; justify-content:flex-start; }
-#deckEmpty { color:#ccd3ce; }
-#favoriteLaunches { margin-top:18px; }
-#favoriteLaunches h2 { margin:0 0 8px; font-size:17px; }
-#favoriteLaunches p { margin:0; color:#bcc9c2; font-size:14px; }
-#favoriteTiles { display:flex; flex-wrap:wrap; gap:7px; }
-#favoriteTiles button { display:flex; gap:8px; align-items:center; min-height:44px; max-width:100%; padding:5px 12px;
-  background:#283832; border:1px solid #495e53; color:#e1eee7; border-radius:10px; text-align:left; overflow-wrap:anywhere; }
-#favoriteTiles small { color:#b5c6bc; white-space:nowrap; }
-#favoriteTiles button:disabled { opacity:.6; }
-.deck-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
-.deck-content .deck-heading h1 { margin:0; }
-.deck-heading #focusOpen { margin-inline-start:auto; }
+#deck { position:absolute; inset:0; display:grid; overflow:hidden;
+  padding:var(--deck-top,92px) max(5vw,var(--safe-left)) var(--deck-bottom,100px);
+  background:radial-gradient(ellipse at 8% 5%,#213c33 0,transparent 60%),radial-gradient(ellipse at 94% 100%,#272d3a 0,transparent 60%),#111917; }
+.deck-content { margin-inline:auto; width:min(100%,1040px); min-width:0; }
+#deckHome { display:grid; grid-template-rows:auto minmax(0,1fr) 44px; gap:18px; min-height:0; height:100%; }
+.deck-heading { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:0; }
+#deckTabs { display:flex; align-items:center; gap:4px; padding:4px; border:1px solid #ffffff1c; border-radius:16px; background:#182721; }
+#deckTabs button { min-height:44px; padding:0 clamp(12px,2vw,24px); border-radius:11px; color:#aebfb5; font-size:15px; }
+#deckTabs button[aria-pressed="true"] { color:#eafff3; background:#344c40; }
+#editOrder { display:grid; place-items:center; width:44px; height:44px; flex:none; color:#c7d7ce; border:1px solid #ffffff24; border-radius:13px; }
+#editOrder[aria-expanded="true"] { color:#173326; background:#c4e8d7; }
+#deckStage { position:relative; min-width:0; min-height:0; touch-action:pan-y; }
+#deckTiles,#favoriteTiles { display:grid; height:100%; gap:12px; grid-template-columns:repeat(var(--deck-columns,3),minmax(0,1fr)); grid-template-rows:repeat(var(--deck-rows,2),minmax(0,1fr)); }
+#deckHome .deck-tile { display:flex; position:relative; flex-direction:column; align-items:flex-start; justify-content:space-between; min-width:0; min-height:0; gap:8px; padding:clamp(14px,2vw,24px);
+  text-align:left; border:1px solid #ffffff1c; border-radius:20px; background:linear-gradient(145deg,#ffffff07,#ffffff00),var(--tile,#24372e); box-shadow:0 4px 20px #040d091a; }
+#deckHome .deck-tile:disabled { opacity:.45; }
+#deckHome .deck-tile svg { width:28px; height:28px; color:var(--ink,#b9e4cf); }
+.tile-copy { display:flex; flex-direction:column; gap:4px; min-width:0; max-width:100%; }
+#deckHome .deck-tile .tile-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; color:#edf6ef; font-size:clamp(15px,1.8vw,20px); font-weight:600; line-height:1.3; }
+#deckHome .deck-tile small { color:#a9beb0; font-size:12px; font-weight:450; line-height:1.25; }
+#downloads { --tile:#244235; --ink:#b8e8ca; }
+#awake,#focusOpen { --tile:#3b382b; --ink:#eed6a0; }
+#discord { --tile:#303548; --ink:#c7ccf0; }
+#obs { --tile:#2c3b3d; --ink:#c9e3e1; }
+#volume-down,#volume-up { --tile:#303a30; --ink:#d3dfbf; }
+#pet,#pet-pat { --tile:#3b3230; --ink:#e8c6b7; }
+#favoriteLaunches { height:100%; min-height:0; }
+.deck-empty { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:20px; text-align:center; color:#b6c8bc; font-size:15px; }
+#deckNavigation { display:flex; align-items:center; justify-content:center; min-width:0; gap:12px; }
+#deckNavigation button { display:grid; place-items:center; min-width:44px; height:44px; padding:0 12px; border:1px solid #ffffff24; border-radius:12px; color:#d2e7da; font-size:14px; }
+#deckNavigation button:disabled { opacity:.3; }
+#deckPage { min-width:44px; text-align:center; color:#9db7a9; font:500 13px system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+#orderEditor { display:flex; align-items:center; gap:8px; }
+#deckHome .deck-tile.selected { outline:2px solid #b9e8cc; outline-offset:-2px; }
+#deckHome .deck-tile.selected::after { content:"✓"; position:absolute; right:12px; top:10px; color:#d3f2df; font-size:17px; }
+.deck-page-hidden { display:none !important; }
+#deckHome.compact-deck { gap:8px; }
+#deckHome.compact-deck #deckTabs { padding:2px; border-radius:12px; }
+#deckHome.compact-deck #deckTabs button { min-height:40px; padding-inline:12px; font-size:13px; }
+#deckHome.compact-deck .deck-tile { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; padding:12px; border-radius:14px; }
+#deckHome.compact-deck .deck-tile svg { width:22px; height:22px; }
+#deckHome.compact-deck .deck-tile .tile-name { font-size:14px; }
+#deckHome.compact-deck .deck-tile small { font-size:11px; }
+#deckHome.compact-deck #deckTiles,#deckHome.compact-deck #favoriteTiles { gap:8px; }
+#deckHome.compact-deck .deck-tile.selected::after { right:6px; top:2px; font-size:12px; }
+#deckHome.compact-deck #deckNavigation { gap:4px; }
+#deckHome.compact-deck #deckNavigation button { padding-inline:8px; }
 #focusDialog { width:min(330px,calc(100% - 24px)); padding:20px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
 #focusDialog::backdrop { background:#080c0bb8; }
 #focusDialog h2 { margin:0; font-size:20px; }
@@ -181,31 +200,12 @@ header { z-index:2; }
 #focusNotice { position:fixed; z-index:6; left:50%; bottom:calc(var(--safe-bottom) + 70px); transform:translateX(-50%); display:flex; align-items:center; gap:12px; padding:5px 7px 5px 14px; background:#253a30; border:1px solid #709482; border-radius:12px; white-space:nowrap; }
 #focusNotice.night-notice { position:fixed; z-index:10001; transform:none; bottom:calc(env(safe-area-inset-bottom, 0px) + clamp(20px, 6vh, 78px) + clamp(44px, 9vmin, 96px) + 4px); font-size:clamp(16px,2.4vmin,24px); padding:0; border:0; background:none; }
 #focusNotice.night-notice button { display:none; }
-.deck-heading button,#orderEditor button { min-height:44px; padding:0 13px; border-radius:10px; color:#d7ece2;
- background:#283631; border:1px solid #4a5b52; font:inherit; font-size:15px; }
-#orderList { list-style:none; padding:0; margin:0 0 12px; }
-#orderList li { display:flex; align-items:center; gap:6px; padding:5px 0; border-bottom:1px solid #ffffff20; }
-#orderList span { flex:1; }
-#orderEditor button:disabled { opacity:.4; }
-#orderMessage { margin-inline-start:12px; color:#c3d1c8; font-size:14px; }
-.workspace .deck-heading { margin-bottom:7px; }
-.workspace #deckHome .deck-heading h1 { margin:0; }
 @media (max-width:600px) {
  #viewModes button { min-width:44px; padding:0 9px; font-size:13px; }
  #viewModes { gap:0; }
  header { gap:5px; }
  #connection { font-size:12px; padding:6px 8px; gap:5px; }
- #deck { padding-inline:max(14px,var(--safe-left)); }
- .deck-tiles { gap:8px; }
- .deck-tiles button { padding:12px; min-height:106px; font-size:15px; }
- #volume-down, #volume-up { min-height:66px; gap:9px; }
- .deck-content h1 { margin-bottom:14px; }
-}
-@media (max-height:480px) and (orientation:landscape) {
- #deck { padding:calc(var(--safe-top) + 58px) max(80px,11vw) 12px max(18px,5vw); }
- .deck-content h1 { font-size:22px; margin-bottom:9px; }
- .deck-tiles { gap:7px; }
- .deck-tiles button, #volume-up, #volume-down { min-height:56px; flex-direction:row; align-items:center; gap:8px; padding:10px; }
+ #deck { padding-inline:var(--safe-left) var(--safe-right); }
 }
 #textSong { position:absolute; inset:calc(var(--safe-top) + 66px) max(7vw,var(--safe-right))
   calc(var(--safe-bottom) + 82px) max(7vw,var(--safe-left)); display:flex; flex-direction:column; gap:clamp(12px,3vh,30px);
@@ -245,8 +245,6 @@ body.controls-hidden #songTimeline { display:none; }
  #songPrev, #songNext { font-size:calc(17px * var(--lyric-scale,1)); }
  #songCurrent { font-size:calc(clamp(23px,4.6vh,38px) * var(--lyric-scale,1)); }
 }
-#pet, #pet-pat { --tile:#39332e; --ink:#edd3b4; grid-column:span 3; min-height:58px;
-  flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; }
 #detailHead { display:flex; align-items:center; gap:16px; margin-bottom:12px; }
 #detailHead h1 { margin:0; }
 #detailBack, #detailBody button { padding:10px 16px; min-height:46px; border:1px solid #ffffff29; border-radius:13px; background:#29332f; }
@@ -353,26 +351,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
 .workspace #viewModes { order:1; }
 .workspace .display-tools { order:2; }
 .workspace #deck,.workspace #appDetail,.workspace #detailBody,.workspace .obs-banks { display:contents; }
-.workspace .stage,.workspace #deckHome { grid-area:2/1; position:relative; inset:auto; min-height:0; min-width:0;
-  width:100%; margin:0; border:1px solid #35463f; border-radius:15px; overflow:hidden; }
-.workspace .stage { background:radial-gradient(ellipse at 9% 9%,#304b40 0%,transparent 68%),#1b2a25; }
-.workspace #frame { padding:0; }
-.workspace #lyrics { font-size:16px; }
-.workspace #textSong { inset:clamp(12px,2vh,21px) clamp(14px,2.1vw,25px); gap:9px; }
-.workspace #songTitle { font-size:clamp(15px,1.7vw,22px); }
-.workspace #songArtist { margin:2px 0 0; font-size:13px; }
-.workspace #songLines { gap:6px; }
-.workspace #songPrev,.workspace #songNext,.workspace #songTranslation { font-size:calc(clamp(14px,1.7vw,21px) * var(--lyric-scale,1)); }
-.workspace #songCurrent { font-size:calc(clamp(22px,2.85vw,38px) * var(--lyric-scale,1)); }
-.workspace #songManualLine { font-size:calc(clamp(22px,2.85vw,38px) * var(--lyric-scale,1)); }
-.workspace #songPlain { padding-bottom:6px; font-size:calc(clamp(16px,2vw,26px) * var(--lyric-scale,1)); line-height:1.4; }
-.workspace #songNotice { font-size:16px; }
-.workspace #deckHome { background:#20282a; padding:12px 15px; overflow:auto; }
-.workspace #deckHome h1 { font-size:17px; margin:0 0 7px; }
-.workspace .deck-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
-.workspace .deck-tiles button { grid-column:auto; min-height:44px; padding:6px 8px; display:flex; flex-direction:row; align-items:center;
-  justify-content:flex-start; gap:5px; border-radius:8px; font-size:12px; line-height:1.15; }
-.workspace .deck-tiles svg { width:18px; height:18px; }
+.workspace .stage,.workspace #deckHome { background:#1b2723; padding:10px; overflow:hidden; gap:6px; border-color:#364a3f; }
 .workspace .obs-transport { grid-area:2/2; margin:0; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); grid-template-rows:auto auto 1fr; }
 .workspace #detailHead { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; min-height:49px; gap:5px; margin:0; padding:6px 15px; }
 .workspace #detailTitle { font-size:19px; }
@@ -401,23 +380,48 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
 .workspace #discord-deafen[aria-pressed="true"] { color:#f7b8b5; }
 .workspace #feedback { position:absolute; bottom:calc(100% + 5px); }
 @media (max-width:700px), (max-height:455px) {
-  .workspace main { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto auto auto auto;
-    height:100vh; height:100dvh; overflow:auto; align-content:start; gap:9px; padding-inline:max(10px,var(--safe-left)); }
-  .workspace main > header { grid-area:1/1; flex-wrap:wrap; gap:4px 8px; }
-  .workspace #workspaceTitle { font-size:19px; }
+  .workspace main { grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-rows:auto minmax(110px,.75fr) minmax(142px,1fr) minmax(90px,1fr) auto;
+    overflow:hidden; align-content:stretch; gap:5px 7px; padding: max(6px,env(safe-area-inset-top)) max(10px,var(--safe-left)) max(8px,env(safe-area-inset-bottom)); }
+  .workspace main > header { grid-area:1/1/2/3; flex-wrap:wrap; gap:4px 8px; }
+  .workspace #workspaceTitle { display:none; }
   .workspace .display-tools { order:0; }
   .workspace #fullscreen { width:44px; height:44px; }
   .workspace #viewModes { order:2; }
-  .workspace .stage,.workspace #deckHome { grid-area:2/1; min-height:205px; }
-  .workspace .obs-transport { grid-area:3/1; min-height:155px; }
-  .workspace .obs-command-block { display:flex; border-left:1px solid var(--console-line); border-top:0; }
+  .workspace .stage,.workspace #deckHome { grid-area:2/1/3/3; min-height:0; }
+  .workspace #deckHome { position:relative; grid-template-rows:auto minmax(0,1fr); padding:8px; }
+  .workspace .deck-heading { padding-right:96px; }
+  .workspace #deckHome #deckTabs button { min-width:40px; padding:0 8px; font-size:12px; }
+  .workspace #deckNavigation { position:absolute; top:8px; right:8px; gap:4px; }
+  .workspace #deckPage { display:none; }
+  .workspace .obs-transport { grid-area:3/1/4/3; min-height:0; }
+  .workspace .obs-clock-block,.workspace .obs-command-block { padding:8px; }
+  .workspace #detailHead { min-height:30px; padding:4px 9px; }
+  .workspace #detailTitle { font-size:16px; }
+  .workspace #obsLink { font-size:11px; }
+  .workspace #detailStatus { font-size:11px; margin:2px 0; }
+  .workspace #obsClock { font-size:30px; }
+  .workspace .obs-clock-label,.workspace .obs-stat,.workspace .record-state { font-size:11px; }
+  .workspace .obs-command-block { display:flex; gap:4px; border-left:1px solid var(--console-line); border-top:0; }
+  .workspace .obs-meta { margin-top:3px; gap:3px; }
   .workspace .obs-bank:first-child { grid-area:4/1; }
-  .workspace .obs-bank:last-child { grid-area:5/1; }
-  .workspace .obs-list { max-height:280px; }
-  .workspace footer { grid-area:6/1; position:sticky; bottom:0; z-index:3; align-items:center; padding-block:4px; background:#101418e8; }
+  .workspace .obs-bank:last-child { grid-area:4/2; }
+  .workspace .obs-bank-head { min-height:30px; padding:4px 8px; }
+  .workspace .obs-bank-head h2 { font-size:13px; }
+  .workspace .obs-count { font-size:11px; }
+  .workspace .obs-list { max-height:none; }
+  .workspace #detailBody .obs-scene { min-height:44px; padding:6px; gap:4px; font-size:12px; }
+  .workspace .scene-current { display:none; }
+  .workspace .obs-source { grid-template-columns:minmax(0,1fr) auto; gap:2px 4px; padding:4px 6px; font-size:12px; }
+  .workspace .source-db { grid-column:1; grid-row:2; font-size:10px; }
+  .workspace #detailBody .source-mute { grid-column:2; grid-row:1/3; min-width:44px; padding:4px; font-size:11px; }
+  .workspace .meter-axis { display:none; }
+  .workspace footer { grid-area:5/1/6/3; position:relative; inset:auto; z-index:3; align-items:center; }
   .workspace .controls button { padding-inline:8px; font-size:12px; gap:3px; }
   .workspace .controls button svg { width:18px; }
+  .workspace #micLabel,.workspace .transport-label,.workspace .next-label,.workspace #deafenLabel { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
+
 </style>
 </head>
 <body>
@@ -442,24 +446,37 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   <figcaption id="lyrics">正在連接 Mac…</figcaption>
 </figure>
 <section id="deck" aria-labelledby="deckTitle" hidden>
- <div class="deck-content" id="deckHome"><div class="deck-heading"><h1 id="deckTitle">Mac 快捷操作</h1>
-  <button type="button" id="focusOpen" aria-haspopup="dialog" aria-controls="focusDialog">專注計時</button>
-  <button type="button" id="editOrder" aria-expanded="false" aria-controls="orderEditor" hidden>調整順序</button></div>
- <div id="orderEditor" hidden><ol id="orderList" aria-label="快捷鍵順序"></ol>
-  <button type="button" id="resetOrder">還原預設順序</button><span id="orderMessage" role="status"></span></div>
+ <div class="deck-content" id="deckHome">
+ <h1 id="deckTitle" class="sr-only">Mac 快捷操作</h1>
+ <div class="deck-heading">
+  <div id="deckTabs" role="group" aria-label="快捷分類">
+    <button type="button" data-deck-tab="common" aria-pressed="true">日常</button>
+    <button type="button" data-deck-tab="favorites" aria-pressed="false">收藏</button>
+    <button type="button" data-deck-tab="groups" aria-pressed="false">組合</button>
+  </div>
+  <button type="button" id="editOrder" aria-label="調整順序" title="調整順序" aria-expanded="false" aria-controls="orderEditor" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="m15 5 4 4M4 20l4-1L20 7a2.8 2.8 0 0 0-4-4L4 15z"/></svg></button>
+ </div>
+ <div id="deckStage">
  <div class="deck-tiles" id="deckTiles">
-<button type="button" id="downloads" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m-2.5-2.5L12 16l2.5-2.5"/></svg><span>下載項目</span></button>
-<button type="button" id="discord" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H11l-4 3v-3H4z"/><circle cx="9" cy="11" r=".8"/><circle cx="15" cy="11" r=".8"/></svg><span>Discord</span></button>
-<button type="button" id="obs" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/><circle cx="8.5" cy="12" r="2.5"/></svg><span id="obsTileLabel">開啟 OBS</span></button>
-<button type="button" id="volume-down" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zm13 3h6"/></svg><span>調低音量</span></button>
-<button type="button" id="volume-up" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l5-4v14l-5-4H2zm13 3h7m-3.5-3.5v7"/></svg><span>調高音量</span></button>
-<button type="button" id="pet" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 11V4l5 3a12 12 0 0 1 6 0l5-3v7c2 7-2 10-8 10s-10-3-8-10z"/><path d="M8 12h1m6 0h1m-5 3 1 1 1-1"/></svg><span id="petName">桌面小貓</span></button>
-<button type="button" id="pet-pat" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/></svg><span>摸摸小貓</span></button>
-<button type="button" id="awake" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9h2a3 3 0 0 1 0 6h-2M4 21h14M7 3v2m4-3v3"/></svg><span>保持喚醒</span></button>
-</div><p id="deckEmpty" hidden>目前沒有可用的快捷操作。</p>
-  <section id="favoriteLaunches" aria-labelledby="favoriteHeading" hidden>
-    <h2 id="favoriteHeading">常用啟動項目</h2><div id="favoriteTiles"></div><p id="favoriteHint" hidden></p>
-  </section></div>
+<button type="button" class="deck-tile" id="downloads" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m-2.5-2.5L12 16l2.5-2.5"/></svg><span class="tile-copy"><span class="tile-name">下載項目</span></span></button>
+<button type="button" class="deck-tile" id="discord" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H11l-4 3v-3H4z"/><circle cx="9" cy="11" r=".8"/><circle cx="15" cy="11" r=".8"/></svg><span class="tile-copy"><span class="tile-name">Discord</span></span></button>
+<button type="button" class="deck-tile" id="obs" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/><circle cx="8.5" cy="12" r="2.5"/></svg><span class="tile-copy"><span class="tile-name" id="obsTileLabel">開啟 OBS</span></span></button>
+<button type="button" class="deck-tile" id="volume-down" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zm13 3h6"/></svg><span class="tile-copy"><span class="tile-name">調低音量</span></span></button>
+<button type="button" class="deck-tile" id="volume-up" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l5-4v14l-5-4H2zm13 3h7m-3.5-3.5v7"/></svg><span class="tile-copy"><span class="tile-name">調高音量</span></span></button>
+<button type="button" class="deck-tile" id="pet" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 11V4l5 3a12 12 0 0 1 6 0l5-3v7c2 7-2 10-8 10s-10-3-8-10z"/><path d="M8 12h1m6 0h1m-5 3 1 1 1-1"/></svg><span class="tile-copy"><span class="tile-name" id="petName">桌面小貓</span></span></button>
+<button type="button" class="deck-tile" id="pet-pat" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/></svg><span class="tile-copy"><span class="tile-name">摸摸小貓</span></span></button>
+<button type="button" class="deck-tile" id="awake" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9h2a3 3 0 0 1 0 6h-2M4 21h14M7 3v2m4-3v3"/></svg><span class="tile-copy"><span class="tile-name">保持喚醒</span></span></button>
+<button type="button" class="deck-tile" id="focusOpen" aria-haspopup="dialog" aria-controls="focusDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m2 4 2-2"/></svg><span class="tile-copy"><span class="tile-name" id="focusName">專注計時</span></span></button>
+ </div><p id="deckEmpty" class="deck-empty" hidden>目前沒有可用的快捷操作。</p>
+ <section id="favoriteLaunches" aria-labelledby="favoriteHeading" hidden>
+  <h2 id="favoriteHeading" class="sr-only">常用啟動項目</h2><div id="favoriteTiles"></div><p id="favoriteHint" class="deck-empty" hidden></p>
+ </section>
+ </div>
+ <div id="deckNavigation">
+  <button type="button" id="deckPrevious" aria-label="上一頁">‹</button><span id="deckPage" role="status"></span><button type="button" id="deckNext" aria-label="下一頁">›</button>
+  <div id="orderEditor" hidden><button type="button" id="orderEarlier">前移</button><button type="button" id="orderLater">後移</button><button type="button" id="resetOrder">還原</button></div>
+ </div><span id="orderMessage" class="sr-only" role="status"></span>
+ </div>
  <div class="deck-content" id="appDetail" hidden>
   <div id="detailHead"><button type="button" id="detailBack" aria-label="返回控制台"><span class="back-arrow" aria-hidden="true">‹</span><span class="back-label"> 返回</span></button><h1 id="detailTitle"></h1><span id="obsLink" role="status" hidden></span><button type="button" id="obsFull" aria-label="全螢幕" title="全螢幕" hidden>⛶</button></div>
   <div id="detailInfo"><p id="detailStatus" role="status"></p><button type="button" id="obsLaunch" hidden disabled>在 Mac 開啟 OBS</button></div><div id="detailBody"></div>
@@ -565,9 +582,10 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   const frame = el('frame'), ambient = el('ambient'), lyrics = el('lyrics'), badge = el('connection');
   const microphone = el('mic'), feedback = el('message'), fullscreen = el('fullscreen');
   const stage = document.querySelector('.stage'), player = document.querySelector('main');
-  const deckActions = ['downloads','discord','obs','volume-down','volume-up','pet','pet-pat','awake'];
+  const deckActions = ['downloads','focusOpen','awake','volume-down','volume-up','discord','obs','pet','pet-pat'];
   const orderKey = 'macHelperShortcutOrder';
-  let shortcutOrder = readShortcutOrder(), editingOrder = false, orderListSignature = '';
+  let shortcutOrder = readShortcutOrder(), editingOrder = false, selectedShortcut = '';
+  let deckTab = 'common', deckPage = 0, pageCapacity = 1;
   function readShortcutOrder() {
     let saved;
     try { saved=JSON.parse(localStorage.getItem(orderKey)); } catch {}
@@ -579,6 +597,51 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     if (shortcutOrder.every((id,index)=>tiles.children[index]?.id===id)) return;
     for (const id of shortcutOrder) tiles.append(el(id));
   }
+  function deckEntries() {
+    return deckTab==='common' ? shortcutOrder.map(el).filter(button=>!button.hidden) : [...el('favoriteTiles').children];
+  }
+  function renderDeckPage() {
+    if (el('deckHome').hidden || el('deck').hidden) return;
+    const area=el('deckStage').getBoundingClientRect(), home=el('deckHome');
+    const compact=home.clientWidth<600 || home.clientHeight<320;
+    home.classList.toggle('compact-deck',compact);
+    const gap=compact?8:12, minHeight=area.height<180?52:compact?94:110;
+    let columns=Math.min(4,Math.max(2,Math.floor((area.width+gap)/((compact?116:174)+gap))));
+    let rows=Math.min(3,Math.max(1,Math.floor((area.height+gap)/(minHeight+gap))));
+    const entries=deckEntries();
+    if (columns>=3 && ((rows===3 && entries.length===9) || (rows>=2 && entries.length>4 && entries.length<=6))) columns=3;
+    if (deckTab==='common') rows=Math.min(rows,Math.max(1,Math.ceil(entries.length/columns)));
+    home.style.setProperty('--deck-columns',columns);
+    home.style.setProperty('--deck-rows',rows);
+    pageCapacity=columns*rows;
+    const pages=Math.max(1,Math.ceil(entries.length/pageCapacity));
+    deckPage=Math.max(0,Math.min(deckPage,pages-1));
+    for (const button of el('deckTiles').children) button.classList.remove('deck-page-hidden');
+    entries.forEach((button,index)=>{
+      button.classList.toggle('deck-page-hidden',Math.floor(index/pageCapacity)!==deckPage);
+      button.classList.toggle('selected',editingOrder && button.id===selectedShortcut);
+    });
+    el('deckPrevious').disabled=deckPage===0;
+    el('deckNext').disabled=deckPage===pages-1;
+    const navigator=pages>1;
+    el('deckPrevious').style.visibility=navigator?'visible':'hidden';
+    el('deckNext').style.visibility=navigator?'visible':'hidden';
+    visible(el('deckPage'),navigator && !editingOrder);
+    write(el('deckPage'),(deckPage+1)+' / '+pages);
+    for(const button of el('deckTabs').children)button.setAttribute('aria-pressed',String(button.dataset.deckTab===deckTab));
+    const position=entries.findIndex(button=>button.id===selectedShortcut);
+    el('orderEarlier').disabled=position<=0;
+    el('orderLater').disabled=position<0 || position===entries.length-1;
+  }
+  function layoutDeck() {
+    const header=document.querySelector('main > header'), footer=document.querySelector('main > footer');
+    player.style.setProperty('--deck-top',Math.ceil(header.getBoundingClientRect().bottom+18)+'px');
+    player.style.setProperty('--deck-bottom',Math.ceil(innerHeight-footer.getBoundingClientRect().top+18)+'px');
+    renderDeckPage();
+  }
+  const deckObserver=new ResizeObserver(layoutDeck);
+  for (const target of [el('deckStage'),document.querySelector('main > header'),document.querySelector('main > footer')]) deckObserver.observe(target);
+  window.addEventListener('resize',layoutDeck);
   function saveShortcutOrder(message) {
     applyShortcutOrder();
     try {
@@ -586,64 +649,83 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       else localStorage.setItem(orderKey,JSON.stringify(shortcutOrder));
     } catch { message='瀏覽器無法保存，此順序僅在本頁有效。'; }
     write(el('orderMessage'),message);
+    const index=shortcutOrder.map(el).filter(button=>!button.hidden).findIndex(button=>button.id===selectedShortcut);
+    deckPage=Math.floor(Math.max(0,index)/pageCapacity);
     updateOrderEditor();
   }
   function updateOrderEditor() {
     const available=shortcutOrder.filter(id=>!el(id).hidden);
-    const canEdit=!!token && mode==='deck' && !el('deckHome').hidden && available.length>1;
+    const canEdit=!!token && mode==='deck' && !el('deckHome').hidden && deckTab==='common' && available.length>1;
     editingOrder=editingOrder && canEdit;
-    visible(el('editOrder'),canEdit); visible(el('orderEditor'),editingOrder); visible(el('deckTiles'),!editingOrder);
-    write(el('editOrder'),editingOrder?'完成':'調整順序');
+    if (!available.includes(selectedShortcut)) selectedShortcut=available[0] || '';
+    visible(el('editOrder'),canEdit); visible(el('orderEditor'),editingOrder);
+    visible(el('deckTiles'),deckTab==='common');
     el('editOrder').setAttribute('aria-expanded',String(editingOrder));
+    el('editOrder').setAttribute('aria-label',editingOrder?'完成排序':'調整順序');
+    el('editOrder').title=editingOrder?'完成排序':'調整順序';
     updateFavorites();
-    if (!editingOrder) { orderListSignature=''; return; }
-    const labels=available.map(id=>el(id).querySelector('span').textContent);
-    const signature=JSON.stringify([available,labels]);
-    if (signature===orderListSignature) return;
-    orderListSignature=signature;
-    const list=el('orderList');
-    list.replaceChildren();
-    available.forEach((id,index)=>{
-      const row=document.createElement('li'), label=document.createElement('span');
-      label.textContent=labels[index]; row.append(label);
-      for (const [direction,caption,disabled] of [[-1,'上移',index===0],[1,'下移',index===available.length-1]]) {
-        const button=document.createElement('button');
-        button.type='button'; button.textContent=caption; button.disabled=disabled;
-        button.dataset.shortcut=id; button.dataset.direction=String(direction);
-        button.setAttribute('aria-label',caption+labels[index]); row.append(button);
-      }
-      list.append(row);
-    });
   }
   el('editOrder').addEventListener('click',()=>{
     editingOrder=!editingOrder;
-    write(el('orderMessage'),'');
+    if (editingOrder) {
+      selectedShortcut=deckEntries()[deckPage*pageCapacity]?.id || '';
+      write(el('orderMessage'),'點選按鈕，再用前移或後移調整順序。');
+    }
     updateOrderEditor();
+    controls();
   });
-  el('orderList').addEventListener('click',event=>{
+  el('deckTiles').addEventListener('click',event=>{
+    if (!editingOrder) return;
     const button=event.target.closest('button');
-    if (!editingOrder || !button || button.disabled) return;
-    const available=shortcutOrder.filter(id=>!el(id).hidden);
-    const id=button.dataset.shortcut, position=available.indexOf(id), next=position+Number(button.dataset.direction);
-    if (position<0 || next<0 || next>=available.length) return;
-    const a=shortcutOrder.indexOf(id), b=shortcutOrder.indexOf(available[next]);
+    if (!button) return;
+    event.preventDefault();event.stopImmediatePropagation();
+    selectedShortcut=button.id;renderDeckPage();
+  },true);
+  function moveShortcut(distance) {
+    const available=shortcutOrder.filter(id=>!el(id).hidden), position=available.indexOf(selectedShortcut), next=position+distance;
+    if (!editingOrder || position<0 || next<0 || next>=available.length) return;
+    const a=shortcutOrder.indexOf(selectedShortcut), b=shortcutOrder.indexOf(available[next]);
     [shortcutOrder[a],shortcutOrder[b]]=[shortcutOrder[b],shortcutOrder[a]];
-    saveShortcutOrder(el(id).querySelector('span').textContent+'已移至第 '+(next+1)+' 位。');
-    const row=el('orderList').children[next];
-    (row.querySelector('button[data-direction="'+button.dataset.direction+'"]:enabled') || row.querySelector('button:enabled'))?.focus();
+    saveShortcutOrder(el(selectedShortcut).querySelector('.tile-name').textContent+'已移至第 '+(next+1)+' 位。');
+  }
+  el('orderEarlier').addEventListener('click',()=>moveShortcut(-1));
+  el('orderLater').addEventListener('click',()=>moveShortcut(1));
+  el('resetOrder').addEventListener('click',()=>{shortcutOrder=[...deckActions.filter(id=>id!=='focusOpen')];saveShortcutOrder('已還原預設順序。');});
+  function turnDeckPage(distance) {
+    deckPage+=distance;renderDeckPage();
+    const pageButtons=deckEntries().filter(button=>!button.classList.contains('deck-page-hidden'));
+    if (pageButtons.length) write(el('orderMessage'),'第 '+(deckPage+1)+' 頁');
+  }
+  el('deckPrevious').addEventListener('click',()=>turnDeckPage(-1));
+  el('deckNext').addEventListener('click',()=>turnDeckPage(1));
+  el('deckTabs').addEventListener('click',event=>{
+    const tab=event.target.closest('button')?.dataset.deckTab;
+    if (!tab || tab===deckTab) return;
+    deckTab=tab;deckPage=0;editingOrder=false;updateOrderEditor();
   });
-  el('resetOrder').addEventListener('click',()=>{
-    shortcutOrder=[...deckActions]; saveShortcutOrder('已還原預設順序。');
+  let swipeStart=null,swipeClickPending=false;
+  el('deckStage').addEventListener('pointerdown',event=>{
+    swipeClickPending=false;
+    if(event.isPrimary)swipeStart={x:event.clientX,y:event.clientY};
+  },{passive:true});
+  el('deckStage').addEventListener('pointerup',event=>{
+    if (!swipeStart) return;
+    const x=event.clientX-swipeStart.x,y=event.clientY-swipeStart.y;swipeStart=null;
+    if (Math.abs(x)<55 || Math.abs(x)<Math.abs(y)*1.5) return;
+    event.preventDefault();swipeClickPending=true;turnDeckPage(x<0?1:-1);
   });
+  el('deckStage').addEventListener('click',event=>{
+    if (!swipeClickPending) return;
+    swipeClickPending=false;event.preventDefault();event.stopImmediatePropagation();
+  },true);
+  el('deckStage').addEventListener('pointercancel',()=>{swipeStart=null;});
   window.addEventListener('storage',event=>{
     if (event.key!==orderKey && event.key!==null) return;
-    shortcutOrder=readShortcutOrder(); applyShortcutOrder(); updateOrderEditor();
+    shortcutOrder=readShortcutOrder();applyShortcutOrder();updateOrderEditor();
   });
-  window.addEventListener('pad-idle',event=>{
-    if (event.detail===true && editingOrder) { editingOrder=false; updateOrderEditor(); }
-  });
+  window.addEventListener('pad-idle',event=>{if(event.detail===true && editingOrder){editingOrder=false;updateOrderEditor();}});
   applyShortcutOrder();
-  const actions = ['previous','playpause', 'next', 'mic', 'discord-deafen', ...deckActions];
+  const actions = ['previous','playpause', 'next', 'mic', 'discord-deafen', ...deckActions.filter(id=>id!=='focusOpen')];
   const actionDone = {downloads:'已開啟下載項目。',discord:'已開啟 Discord。','volume-down':'已調低音量。','volume-up':'已調高音量。','pet-pat':'已摸摸桌面小貓。'};
   const modes = [...document.querySelectorAll('#viewModes button')];
   const cooldownKey = 'macHelperCooldown';
@@ -654,55 +736,59 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const saved = Number(sessionStorage.getItem(cooldownKey));
     if (Number.isFinite(saved) && saved > Date.now()) cooldownUntil = saved;
   } catch {}
-  let favoriteItems=[], favoriteRead=null, nextFavoriteRead=0, favoriteShape='', favoriteRevision=null, favoritesLoaded=false;
+  let favoriteItems=[], favoriteGroups=[], favoriteRead=null, nextFavoriteRead=0, favoriteShape='', favoriteRevision=null, favoritesLoaded=false;
   function updateFavorites() {
-    const shown=!!token && !el('deckHome').hidden && !el('deck').hidden && !editingOrder && !asleep && !document.hidden;
+    const shown=!!token && !el('deckHome').hidden && !el('deck').hidden && deckTab!=='common' && !asleep && !document.hidden;
     const section=el('favoriteLaunches'), tiles=el('favoriteTiles');
+    visible(section,shown);
     if (!shown) {
-      visible(section,false);
-      favoriteRead?.abort(); favoriteRead=null; nextFavoriteRead=0;
-      return;
+      favoriteRead?.abort();favoriteRead=null;nextFavoriteRead=0;
+      renderDeckPage();return;
     }
     if (favoriteRevision!==state?.favoritesRevision) {
-      favoriteRevision=state?.favoritesRevision; nextFavoriteRead=0; favoritesLoaded=false;
-      favoriteRead?.abort(); favoriteRead=null;
+      favoriteRevision=state?.favoritesRevision;nextFavoriteRead=0;favoritesLoaded=false;
+      favoriteRead?.abort();favoriteRead=null;
     }
-    visible(section,mode==='deck' || favoriteItems.length>0);
-    const shape=JSON.stringify(favoriteItems);
+    const entries=deckTab==='groups'?favoriteGroups:favoriteItems;
+    const shape=JSON.stringify([deckTab,entries]);
     if (shape!==favoriteShape) {
-      favoriteShape=shape; tiles.replaceChildren();
-      for (const item of favoriteItems) {
-        const button=document.createElement('button'), name=document.createElement('span'), kind=document.createElement('small');
-        button.type='button'; button.dataset.id=item.id;
-        name.textContent=item.name;
-        kind.textContent=item.available?(item.kind==='app'?'App':'資料夾'):'無法開啟';
-        button.append(name,kind); tiles.append(button);
+      favoriteShape=shape;tiles.replaceChildren();
+      for (const item of entries) {
+        const button=document.createElement('button'),copy=document.createElement('span'),name=document.createElement('span'),kind=document.createElement('small');
+        button.type='button';button.className='deck-tile';button.dataset.id=item.id;button.title=item.name;
+        name.className='tile-name';name.textContent=item.name;copy.className='tile-copy';
+        if (deckTab==='groups') kind.textContent=item.availableCount+' / '+item.memberIDs.length+' 項可開啟';
+        else kind.textContent=item.available?(item.kind==='app'?'App':'資料夾'):'無法開啟';
+        const paths=deckTab==='groups'?'<rect x="6" y="7" width="15" height="14" rx="3"/><path d="M17 3H6a3 3 0 0 0-3 3v11"/>':item.kind==='app'?'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9h8M8 15h4"/>':'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+        button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
+        copy.append(name,kind);button.append(copy);tiles.append(button);
       }
     }
     const online=hasFreshState() && Date.now()>=cooldownUntil;
-    [...tiles.children].forEach((button,index)=>button.disabled=!online || !favoritesLoaded || sending || !favoriteItems[index].available);
-    visible(el('favoriteHint'),favoriteItems.length===0);
-    write(el('favoriteHint'),favoritesLoaded?'可在 Mac 的 iPad 控制板設定加入 App 或資料夾。':'正在讀取啟動項目…');
+    [...tiles.children].forEach((button,index)=>button.disabled=!online || !favoritesLoaded || sending || (deckTab==='groups'?entries[index].availableCount<1:!entries[index].available));
+    visible(el('favoriteHint'),entries.length===0);
+    write(el('favoriteHeading'),deckTab==='groups'?'工作組合':'常用啟動項目');
+    write(el('favoriteHint'),favoritesLoaded?(deckTab==='groups'?'在 Mac 的「常用啟動項目」建立工作組合，就能一次打開整組 App 和資料夾。':'在 Mac 的「iPad 控制板 → 常用啟動項目」加入 App 或資料夾。'):'正在讀取…');
+    renderDeckPage();
     if (online && !favoriteRead && Date.now()>=nextFavoriteRead) readFavorites();
   }
   async function readFavorites() {
-    const controller=new AbortController(), version=generation;
+    const controller=new AbortController(),version=generation;
     favoriteRead=controller;
     try {
       const reply=await request('/controls/favorites','GET','','',controller);
       if (favoriteRead!==controller || version!==generation) return;
-      if (reply.code===401) { needPair(); return; }
-      if (reply.code===429) { backOff(reply.retry); return; }
+      if (reply.code===401) {needPair();return;}
+      if (reply.code===429) {backOff(reply.retry);return;}
       if (reply.code!==200 || !Array.isArray(reply.data?.items)) throw Error('favorites');
-      favoriteItems=reply.data.items.filter(item=>typeof item?.id==='string' && typeof item.name==='string'
-        && ['app','folder'].includes(item.kind) && typeof item.available==='boolean');
+      favoriteItems=reply.data.items.filter(item=>typeof item?.id==='string' && typeof item.name==='string' && ['app','folder'].includes(item.kind) && typeof item.available==='boolean');
+      favoriteGroups=Array.isArray(reply.data.groups)?reply.data.groups.filter(group=>typeof group?.id==='string' && typeof group.name==='string' && Array.isArray(group.memberIDs) && Number.isInteger(group.availableCount)):[];
       favoritesLoaded=true;
     } catch {
       if (favoriteRead===controller && version===generation) favoritesLoaded=false;
     } finally {
       if (favoriteRead===controller) {
-        favoriteRead=null;
-        nextFavoriteRead=favoritesLoaded?(favoriteItems.length?Date.now()+60000:Infinity):Date.now()+3000;
+        favoriteRead=null;nextFavoriteRead=favoritesLoaded?(favoriteItems.length?Date.now()+60000:Infinity):Date.now()+3000;
         updateFavorites();
       }
     }
@@ -710,20 +796,23 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   el('favoriteTiles').addEventListener('click',async event=>{
     const button=event.target.closest('button');
     if (!button || button.disabled || el('favoriteLaunches').hidden || !hasFreshState() || sending || Date.now()<cooldownUntil) return;
-    const item=favoriteItems.find(row=>row.id===button.dataset.id && row.available);
+    const grouped=deckTab==='groups',item=(grouped?favoriteGroups:favoriteItems).find(row=>row.id===button.dataset.id);
     if (!item) return;
     const version=generation;
-    commandSequence++; sending=true; controls(); say('');
+    commandSequence++;sending=true;controls();say(grouped?'正在開啟「'+item.name+'」…':'');
     try {
-      const reply=await request('/action/open-favorite','POST','',item.id);
+      const reply=await request(grouped?'/action/open-group':'/action/open-favorite','POST','',item.id);
       if (version!==generation) return;
-      if (reply.code===401) { needPair(); return; }
-      if (reply.code===429) { say('請稍候 '+backOff(reply.retry)+' 秒再操作。'); return; }
+      if (reply.code===401) {needPair();return;}
+      if (reply.code===429) {say('請稍候 '+backOff(reply.retry)+' 秒再操作。');return;}
       if (reply.code!==200) nextFavoriteRead=0;
-      say(reply.code===200?'已在 Mac 開啟「'+item.name+'」。':'Mac 無法開啟該項目，請到 Mac 檢查收藏。');
+      if (grouped && Number.isInteger(reply.data?.opened)) {
+        const failed=Array.isArray(reply.data.failed)?reply.data.failed:[];
+        say(failed.length?'已開啟 '+reply.data.opened+' / '+reply.data.total+' 項。無法開啟「'+failed.join('」、「')+'」。':'已在 Mac 開啟「'+item.name+'」。');
+      } else say(reply.code===200?'已在 Mac 開啟「'+item.name+'」。':'Mac 無法開啟該項目，請到 Mac 檢查收藏。');
     } catch {
-      if (version===generation) { nextFavoriteRead=0; say('尚未確認開啟結果，請查看 Mac。'); }
-    } finally { sending=false; commandSequence++; controls(); schedule(0); }
+      if (version===generation) {nextFavoriteRead=0;say('尚未確認開啟結果，請查看 Mac。');}
+    } finally {sending=false;commandSequence++;controls();schedule(0);}
   });
   function positionDetailHead(workspace) {
     const home=el('appDetail'),head=el('detailHead'),info=el('detailInfo');
@@ -759,8 +848,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       if (button.dataset.mode==='auto') write(button,obsRunning?'整合':'自動');
     }
     write(el('obsTileLabel'),obsRunning?'OBS 錄影控制':Date.now()<obsLaunchUntil?'正在開啟 OBS…':'開啟 OBS');
-    for(const id of deckActions)visible(el(id),advertised.includes(id) && (id!=='pet-pat' || state?.petEnabled===true));
-    el('deckEmpty').hidden=deckActions.some(id=>!el(id).hidden);
+    for(const id of deckActions)visible(el(id),(id==='focusOpen' || advertised.includes(id)) && (id!=='pet-pat' || state?.petEnabled===true));
+    el('deckEmpty').hidden=deckActions.some(id=>!el(id).hidden) || deckTab!=='common';
     const petKnown=typeof state?.petEnabled==='boolean';
     write(el('petName'),petKnown?(state.petEnabled?'隱藏桌面小貓':'顯示桌面小貓'):'桌面小貓');
     if(petKnown)el('pet').setAttribute('aria-pressed',String(state.petEnabled));
@@ -852,7 +941,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     updateFavorites();
     const online = hasFreshState();
     for (const id of actions) {
-      const disabled = sending || !online || Date.now() < cooldownUntil || (id==='obs' && Date.now()<obsLaunchUntil) || (id==='pet' && typeof state?.petEnabled!=='boolean') || (deckActions.includes(id) && (!showingDeck || el(id).hidden)) || (id==='discord-deafen' && (!['on','off'].includes(phones) || Date.now()-lastStateAt>6500)) || (id === 'mic' && (!['live','muted'].includes(mic) || Date.now() - lastStateAt > 6500));
+      const disabled = !(editingOrder && deckActions.includes(id)) && (sending || !online || Date.now() < cooldownUntil || (id==='obs' && Date.now()<obsLaunchUntil) || (id==='pet' && typeof state?.petEnabled!=='boolean') || (deckActions.includes(id) && (!showingDeck || el(id).hidden)) || (id==='discord-deafen' && (!['on','off'].includes(phones) || Date.now()-lastStateAt>6500)) || (id === 'mic' && (!['live','muted'].includes(mic) || Date.now() - lastStateAt > 6500)));
       if (el(id).disabled !== disabled) el(id).disabled = disabled;
     }
     updateDetailButtons();
@@ -1265,7 +1354,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   async function request(path, method = 'GET', expected = '', controlState = '', controller = new AbortController()) {
     controllers.add(controller);
-    const cancel = setTimeout(() => controller.abort(), method === 'POST' ? 7500 : 4500);
+    const cancel = setTimeout(() => controller.abort(), path === '/action/open-group' ? 60000 : method === 'POST' ? 7500 : 4500);
     try {
       const options = fetchOptions(method, controller, expected);
       if (path === '/state') options.headers['X-Lyrics-View'] = activeDetail==='awake' ? 'awake' : mode==='obs' ? 'deck' : mode;
@@ -1832,7 +1921,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   function clearReadings() {
     favoriteRead?.abort(); favoriteRead=null; nextFavoriteRead=0;
-    favoritesLoaded=false; favoriteItems=[];
+    favoritesLoaded=false; favoriteItems=[]; favoriteGroups=[];
     state = null; lastStateAt = 0; stopDetailRead(); controls(); closeVideo(); stopText();
     if (activeDetail==='obs') renderObs(detailData,'與 Mac 的連線中斷，正在重新連線。');
   }
@@ -1915,7 +2004,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const running=timer.deadline>0, name=names[timer.mode], seconds=Math.ceil(left/1000);
     const paused=!running && left>0 && left<duration[timer.mode];
     const state=running?name+'中':paused?'已暫停':left===0?name+'時間到':'準備開始';
-    el('focusOpen').textContent=running?name+'中':paused?'計時已暫停':'專注計時';
+    el('focusName').textContent=running?name+'中':paused?'計時已暫停':'專注計時';
     el('focusClock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
     if(el('focusState').textContent!==state) el('focusState').textContent=state;
     el('focusToggle').textContent=running?'暫停':paused?'繼續':left===0?'再開始':'開始';

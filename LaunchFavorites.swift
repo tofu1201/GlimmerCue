@@ -13,19 +13,29 @@ final class LaunchFavorites: ObservableObject {
         fileprivate let volume: String?
         fileprivate var bookmark: Data
     }
+    struct Group: Identifiable, Codable {
+        let id: UUID
+        var name: String
+        var memberIDs: [UUID]
+    }
     @Published private(set) var items: [Item]
+    @Published private(set) var groups: [Group]
     private(set) var revision = UUID().uuidString
+    private var openingGroup = false
     private let defaults: UserDefaults
     private static let key = "PadLaunchFavorites"
+    private static let groupsKey = "PadLaunchGroups"
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         items = defaults.data(forKey: Self.key).flatMap { try? PropertyListDecoder().decode([Item].self, from: $0) } ?? []
+        groups = defaults.data(forKey: Self.groupsKey).flatMap { try? PropertyListDecoder().decode([Group].self, from: $0) } ?? []
     }
 
     private func save(changed: Bool = true) {
         if changed { revision = UUID().uuidString }
         if let data = try? PropertyListEncoder().encode(items) { defaults.set(data, forKey: Self.key) }
+        if let data = try? PropertyListEncoder().encode(groups) { defaults.set(data, forKey: Self.groupsKey) }
     }
 
     private func metadata(_ url: URL) -> (kind: Kind, inode: UInt64, volume: String?)? {
@@ -92,10 +102,55 @@ final class LaunchFavorites: ObservableObject {
         }
     }
 
-    func open(_ id: UUID) async -> Bool {
+    func saveGroup(id: UUID?, name: String, memberIDs: [UUID]) {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        var seen = Set<UUID>()
+        let valid = memberIDs.filter { id in seen.insert(id).inserted && items.contains(where: { $0.id == id }) }
+        guard !title.isEmpty, !valid.isEmpty else { return }
+        if let id {
+            guard let index = groups.firstIndex(where: { $0.id == id }) else { return }
+            groups[index].name = title
+            groups[index].memberIDs = valid
+        } else {
+            groups.append(Group(id: UUID(), name: title, memberIDs: valid))
+        }
+        save()
+    }
+
+    func removeGroup(_ id: UUID) {
+        groups.removeAll { $0.id == id }
+        save()
+    }
+
+    func groupSnapshot() -> [[String: Any]] {
+        let available = Set(items.filter { resolve($0) != nil }.map(\.id))
+        return groups.map { group in
+            ["id": group.id.uuidString, "name": group.name,
+             "memberIDs": group.memberIDs.map(\.uuidString),
+             "availableCount": group.memberIDs.filter { available.contains($0) }.count]
+        }
+    }
+
+    func openGroup(_ id: UUID) async -> (status: Int, data: [String: Any]) {
+        guard !openingGroup else { return (409, ["code": "busy"]) }
+        guard let group = groups.first(where: { $0.id == id }) else { return (409, ["code": "missingGroup"]) }
+        openingGroup = true
+        defer { openingGroup = false }
+        var opened = 0
+        var failed: [String] = []
+        for (index, memberID) in group.memberIDs.enumerated() {
+            let name = items.first(where: { $0.id == memberID })?.name ?? "已移除的項目"
+            if await open(memberID, activates: index == group.memberIDs.count - 1) { opened += 1 }
+            else { failed.append(name) }
+        }
+        return (opened > 0 ? 200 : 409, ["opened": opened, "total": group.memberIDs.count, "failed": failed])
+    }
+
+    func open(_ id: UUID, activates: Bool = true) async -> Bool {
         guard let item = items.first(where: { $0.id == id }), let url = resolve(item) else { return false }
         do {
             let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = activates
             if item.kind == .app {
                 _ = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
             } else {
@@ -112,6 +167,10 @@ struct LaunchFavoritesSettings: View {
     @State private var renaming: LaunchFavorites.Item?
     @State private var name = ""
     @State private var feedback = ""
+    @State private var editingGroup = false
+    @State private var groupID: UUID?
+    @State private var groupName = ""
+    @State private var selectedItems: Set<UUID> = []
 
     var body: some View {
         DisclosureGroup("常用啟動項目") {
@@ -131,7 +190,49 @@ struct LaunchFavoritesSettings: View {
                 }
                 Button("加入 App 或資料夾…") { choose() }
                 if !feedback.isEmpty { Text(feedback).font(.caption) }
+                Divider().padding(.vertical, 5)
+                Text("工作組合").font(.headline)
+                Text("選一組 App 和資料夾，在 iPad 點一下就會依序開啟。")
+                    .font(.callout).foregroundStyle(.secondary)
+                ForEach(favorites.groups) { group in
+                    HStack {
+                        Label(group.name, systemImage: "square.stack")
+                        Spacer()
+                        Text("\(group.memberIDs.count) 項").foregroundStyle(.secondary)
+                        Button("編輯") { editGroup(group) }
+                        Button("移除") { favorites.removeGroup(group.id) }
+                    }
+                }
+                Button("新增工作組合…") { editGroup(nil) }.disabled(favorites.items.isEmpty)
             }.padding(.top, 5)
+        }
+        .sheet(isPresented: $editingGroup) {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(groupID == nil ? "新增工作組合" : "編輯工作組合").font(.title2.bold())
+                TextField("組合名稱", text: $groupName)
+                Text("勾選要一起開啟的項目，依下方清單順序開啟。")
+                    .font(.callout).foregroundStyle(.secondary)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        ForEach(favorites.items) { item in
+                            Toggle(item.name, isOn: Binding(get: { selectedItems.contains(item.id) }, set: { checked in
+                                if checked { selectedItems.insert(item.id) } else { selectedItems.remove(item.id) }
+                            }))
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack {
+                    Spacer()
+                    Button("取消") { editingGroup = false }.keyboardShortcut(.cancelAction)
+                    Button("儲存") {
+                        favorites.saveGroup(id: groupID, name: groupName,
+                                            memberIDs: favorites.items.filter { selectedItems.contains($0.id) }.map(\.id))
+                        editingGroup = false
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(groupName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || selectedItems.isEmpty)
+                }
+            }.padding(24).frame(width: 440, height: 390)
         }
         .alert("更改收藏名稱", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("顯示名稱", text: $name)
@@ -139,6 +240,13 @@ struct LaunchFavoritesSettings: View {
             Button("儲存") { if let renaming { favorites.rename(renaming.id, to: name) } }
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
+    }
+
+    private func editGroup(_ group: LaunchFavorites.Group?) {
+        groupID = group?.id
+        groupName = group?.name ?? ""
+        selectedItems = Set(group?.memberIDs ?? [])
+        editingGroup = true
     }
 
     private func choose() {

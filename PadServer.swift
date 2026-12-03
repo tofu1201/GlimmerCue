@@ -78,6 +78,7 @@ final class PadServer: ObservableObject {
     private var address: PadAddress?
     private var generation = UUID()
     private var actionBusy = false
+    private var groupRequests: Set<UUID> = []
     private var lastAction = Date.distantPast
     var handle: ((String, String?) async -> PadResponse)?
     var videoEnabled: (() -> Bool)?
@@ -337,6 +338,7 @@ final class PadServer: ObservableObject {
         clients.removeAll()
         contacted = false
         actionBusy = false
+        groupRequests.removeAll()
         url = nil
         address = nil
         localHostName = nil
@@ -347,7 +349,7 @@ final class PadServer: ObservableObject {
         clients[id] = connection
         connection.start(queue: .main)
         DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
-            guard let self, self.streams[id] == nil else { return }
+            guard let self, self.streams[id] == nil, !self.groupRequests.contains(id) else { return }
             self.close(id)
         }
         receive(id, existing: Data(), html: html)
@@ -417,14 +419,18 @@ final class PadServer: ObservableObject {
                                  "/action/obs-record-start", "/action/obs-record-stop", "/action/obs-record-pause", "/action/obs-record-resume",
                                  "/action/obs-scene", "/action/obs-audio-mute", "/action/obs-audio-unmute", "/action/discord-deafen",
                                  "/action/pet-show", "/action/pet-hide", "/action/pet-pat", "/action/volume-down", "/action/volume-up",
-                                 "/action/open-favorite", "/action/awake-start", "/action/awake-stop"].contains(path)
+                                 "/action/open-favorite", "/action/open-group", "/action/awake-start", "/action/awake-stop"].contains(path)
         else { return PadResponse(404) }
         guard !actionBusy else { return PadResponse(409) }
         guard Date().timeIntervalSince(lastAction) > 0.3 else { return PadResponse(429) }
         actionBusy = true
+        if path == "/action/open-group" { groupRequests.insert(id) }
         let current = generation
         lastAction = Date()
-        defer { if current == generation { actionBusy = false } }
+        defer {
+            groupRequests.remove(id)
+            if current == generation { actionBusy = false }
+        }
         return await handle(path, path == "/action/mic" ? fields["x-mic-state"] : fields["x-control-state"])
     }
 
