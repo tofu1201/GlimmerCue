@@ -6,7 +6,15 @@
 
 ## 安裝
 
-需要 macOS 14 或更新版本，以及 Xcode Command Line Tools。首次安裝開發工具可執行 `xcode-select --install`。再用以下指令下載並安裝。
+需要 macOS 14 或更新版本，支援 Apple Silicon 與 Intel Mac。
+
+從 [GitHub Releases](https://github.com/tofu1201/GlimmerCue/releases/latest) 下載 `GlimmerCue-macOS.dmg`，開啟後將 GlimmerCue 拖進 Applications。首次啟動會顯示權限設定，可直接按鈕允許需要的功能；之後可從選單列的「權限設定…」重新開啟。
+
+目前發行檔使用專案本機憑證簽署，尚未經 Apple 公證。若 macOS 阻擋開啟，請到「系統設定 → 隱私權與安全性」選擇「強制打開」。
+
+更新時，從選單列選「檢查更新…」，再按「下載並更新」。App 會驗證下載檔及發行簽章、替換並重新啟動，保留設定與 iPad 配對。也可下載 ZIP 手動安裝。
+
+自行編譯需先安裝 Xcode Command Line Tools（`xcode-select --install`）：
 
 ```sh
 git clone https://github.com/tofu1201/GlimmerCue.git

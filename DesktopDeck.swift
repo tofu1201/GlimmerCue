@@ -147,6 +147,19 @@ final class DesktopDeck: ObservableObject {
         await active.authorize()
     }
 
+    func authorize(_ player: MusicPlayer) async {
+        begin()
+        await sessions[player]?.authorize()
+        choosePlayer()
+    }
+
+    func permissionStatus(for player: MusicPlayer) async -> OSStatus {
+        await Task.detached(priority: .utility) {
+            let target = NSAppleEventDescriptor(bundleIdentifier: player.bundleID)
+            return AEDeterminePermissionToAutomateTarget(target.aeDesc, AEEventClass(kAECoreSuite), AEEventID(kAEGetData), false)
+        }.value
+    }
+
     func transport(_ action: PlayerTransport, expectedPlayer: MusicPlayer?) async -> String {
         guard expectedPlayer == nil || expectedPlayer == selectedPlayer else { return "playerChanged" }
         return await active.transport(action)

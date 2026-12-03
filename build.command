@@ -8,12 +8,14 @@ stage=$(mktemp -d "$install_dir/.GlimmerCue.XXXXXXXX")
 trap 'rm -rf -- "$stage"' EXIT
 app="$stage/GlimmerCue.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-arch=$(uname -m)
+arch="${GLIMMERCUE_ARCH:-$(uname -m)}"
 xcrun swiftc -swift-version 5 -O -parse-as-library -target "$arch-apple-macos14.0" \
-    MacHelperApp.swift PadPane.swift PadServer.swift PadPairing.swift DesktopDeck.swift DesktopPet.swift TextLyrics.swift LyricsProviders.swift LyricsMatch.swift OBSControls.swift OBSLevels.swift OBSAccessibility.swift OBSSettings.swift LyricsSource.swift DiscordMic.swift MemoryPane.swift DownloadsPane.swift AwakePane.swift LaunchFavorites.swift \
+    MacHelperApp.swift PadPane.swift PadServer.swift PadPairing.swift DesktopDeck.swift DesktopPet.swift TextLyrics.swift LyricsProviders.swift LyricsMatch.swift OBSControls.swift OBSLevels.swift OBSAccessibility.swift OBSSettings.swift LyricsSource.swift DiscordMic.swift MemoryPane.swift DownloadsPane.swift AwakePane.swift LaunchFavorites.swift UpdateSupport.swift AppUpdater.swift PermissionsPane.swift \
     -o "$app/Contents/MacOS/MacHelper"
+xcrun swiftc -swift-version 5 -O -parse-as-library -target "$arch-apple-macos14.0" \
+    UpdateSupport.swift UpdateInstaller.swift -o "$app/Contents/MacOS/GlimmerCueUpdater"
 cp Info.plist "$app/Contents/Info.plist"
-cp MacHelper.icns MenuMarkTemplate.pdf TouchIcon.png Pad.html NightStreet.js "$app/Contents/Resources/"
+cp MacHelper.icns MenuMarkTemplate.pdf TouchIcon.png Pad.html NightStreet.js UpdateSigning.cer "$app/Contents/Resources/"
 
 target="$install_dir/GlimmerCue.app"
 /usr/bin/swift - "$target" "$app" <<'SWIFT'
@@ -128,8 +130,9 @@ let hasLegacy = installedApp(legacy)
 let existing = hasTarget ? target : hasLegacy ? legacy : nil
 let override = ProcessInfo.processInfo.environment["GLIMMERCUE_SIGN_IDENTITY"] ?? ""
 let signer = override.isEmpty ? (existing.map(inheritedSigner) ?? "-") : override
+codesign(["--force", "--sign", signer, "--timestamp=none", "--identifier", "local.tofu.GlimmerCueUpdater", staged.appendingPathComponent("Contents/MacOS/GlimmerCueUpdater").path])
 codesign(["--force", "--sign", signer, "--timestamp=none", staged.path])
-codesign(["--verify", "--strict", "-R=identifier \"\(bundleID)\"", staged.path])
+codesign(["--verify", "--deep", "--strict", "-R=identifier \"\(bundleID)\"", staged.path])
 
 let paths = Set(([hasTarget ? target : nil, hasLegacy ? legacy : nil] as [URL?]).compactMap { $0 }.map(executablePath))
 let previous = paths.isEmpty ? [] : processes(at: paths)

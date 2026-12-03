@@ -6,6 +6,8 @@ private enum ToolPage: String, CaseIterable, Identifiable {
     case memory = "記憶體"
     case downloads = "大檔案"
     case awake = "保持喚醒"
+    case permissions = "權限設定"
+    case updates = "軟體更新"
 
     var id: Self { self }
 
@@ -15,6 +17,8 @@ private enum ToolPage: String, CaseIterable, Identifiable {
         case .memory: return "memorychip"
         case .downloads: return "folder"
         case .awake: return "cup.and.saucer"
+        case .permissions: return "hand.raised"
+        case .updates: return "arrow.triangle.2.circlepath"
         }
     }
 }
@@ -24,6 +28,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate, Observ
     let pet = DesktopPet()
     lazy var pad = PadSession(pet: pet, awake: awake)
     let awake = AwakeSession()
+    let updater = AppUpdater()
     private var backgroundLaunch = ProcessInfo.processInfo.arguments.contains("--background")
 
     private func checkLaunchEvent() {
@@ -37,6 +42,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate, Observ
 
     func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
         checkLaunchEvent()
+        if FirstRun.needsSetup() || ProcessInfo.processInfo.arguments.contains("--show-updates") { backgroundLaunch = false }
         return !backgroundLaunch
     }
 
@@ -58,6 +64,7 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate, Observ
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         checkLaunchEvent()
+        if FirstRun.needsSetup() || ProcessInfo.processInfo.arguments.contains("--show-updates") { backgroundLaunch = false }
         settingsDidAppear()
         pet.restoreIfEnabled()
         if !pad.restore(), ProcessInfo.processInfo.arguments.contains("--pair-ipad"),
@@ -78,14 +85,14 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate, Observ
 @main
 struct MacHelperApp: App {
     @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var delegate
-    @State private var page = ToolPage.pad
+    @State private var page: ToolPage = ProcessInfo.processInfo.arguments.contains("--show-updates") ? .updates : FirstRun.needsSetup() ? .permissions : .pad
 
     var body: some Scene {
         Window("GlimmerCue", id: "main") {
-            HelperWindow(pad: delegate.pad, awake: delegate.awake, page: $page)
+            HelperWindow(pad: delegate.pad, awake: delegate.awake, updater: delegate.updater, page: $page)
                 .onAppear { delegate.settingsDidAppear() }
         }
-        .defaultSize(width: 840, height: 520)
+        .defaultSize(width: 920, height: 590)
         .windowResizability(.contentMinSize)
         .commands {
             CommandMenu("工具") {
@@ -97,7 +104,7 @@ struct MacHelperApp: App {
         }
 
         MenuBarExtra("GlimmerCue", image: "MenuMarkTemplate") {
-            HelperMenu(server: delegate.pad.server, pet: delegate.pet, page: $page, userOpenedSettings: delegate.userOpenedSettings)
+            HelperMenu(server: delegate.pad.server, pet: delegate.pet, updater: delegate.updater, page: $page, userOpenedSettings: delegate.userOpenedSettings)
         }
         .menuBarExtraStyle(.menu)
     }
@@ -107,6 +114,7 @@ private struct HelperMenu: View {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject var server: PadServer
     @ObservedObject var pet: DesktopPet
+    let updater: AppUpdater
     @Binding var page: ToolPage
     let userOpenedSettings: () -> Void
 
@@ -135,6 +143,13 @@ private struct HelperMenu: View {
         Divider()
         Toggle("顯示桌面小貓", isOn: Binding(get: { pet.isEnabled }, set: { pet.setEnabled($0) }))
         Divider()
+        Button("權限設定…") { page = .permissions; showWindow() }
+        Button("檢查更新…") {
+            page = .updates
+            showWindow()
+            Task { await updater.check() }
+        }
+        Divider()
         Button("結束 GlimmerCue") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
@@ -155,6 +170,7 @@ private struct HelperMenu: View {
 private struct HelperWindow: View {
     let pad: PadSession
     @ObservedObject var awake: AwakeSession
+    let updater: AppUpdater
     @Binding var page: ToolPage
 
     var body: some View {
@@ -201,6 +217,8 @@ private struct HelperWindow: View {
                 case .memory: MemoryPane()
                 case .downloads: DownloadsPane()
                 case .awake: AwakePane(session: awake)
+                case .permissions: PermissionsPane(session: pad) { page = .pad }
+                case .updates: UpdatePane(updater: updater)
                 }
             }
             .padding(22)
