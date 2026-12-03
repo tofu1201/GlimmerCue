@@ -410,7 +410,7 @@ final class PadServer: ObservableObject {
         }
         guard let handle else { return PadResponse(409) }
         if method == "GET", ["/state", "/frame", "/playback", "/controls/obs", "/controls/obs/levels",
-                             "/controls/discord", "/controls/favorites", "/controls/awake"].contains(path) || path.hasPrefix("/lyrics?track=") {
+                             "/controls/discord", "/controls/favorites", "/controls/shortcut-icons", "/controls/awake"].contains(path) || path.hasPrefix("/lyrics?track=") {
             if !contacted { contacted = true; message = "控制板已連線" }
             return await handle(path, path == "/state" ? fields["x-lyrics-view"] : nil)
         }

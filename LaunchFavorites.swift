@@ -22,6 +22,20 @@ final class LaunchFavorites: ObservableObject {
     @Published private(set) var groups: [Group]
     private(set) var revision = UUID().uuidString
     private var openingGroup = false
+    private final class CachedIcon {
+        let image: NSImage
+        let dataURL: String
+        let modified: Date?
+        let expires: TimeInterval
+
+        init(image: NSImage, png: Data, modified: Date?) {
+            self.image = image
+            dataURL = "data:image/png;base64," + png.base64EncodedString()
+            self.modified = modified
+            expires = ProcessInfo.processInfo.systemUptime + 300
+        }
+    }
+    private let iconCache = NSCache<NSString, CachedIcon>()
     private let defaults: UserDefaults
     private static let key = "PadLaunchFavorites"
     private static let groupsKey = "PadLaunchGroups"
@@ -30,6 +44,8 @@ final class LaunchFavorites: ObservableObject {
         self.defaults = defaults
         items = defaults.data(forKey: Self.key).flatMap { try? PropertyListDecoder().decode([Item].self, from: $0) } ?? []
         groups = defaults.data(forKey: Self.groupsKey).flatMap { try? PropertyListDecoder().decode([Group].self, from: $0) } ?? []
+        iconCache.countLimit = 128
+        iconCache.totalCostLimit = 4 * 1024 * 1024
     }
 
     private func save(changed: Bool = true) {
@@ -98,8 +114,51 @@ final class LaunchFavorites: ObservableObject {
 
     func snapshot() -> [[String: Any]] {
         items.map { item in
-            ["id": item.id.uuidString, "name": item.name, "kind": item.kind.rawValue, "available": resolve(item) != nil]
+            let url = resolve(item)
+            var info: [String: Any] = ["id": item.id.uuidString, "name": item.name,
+                                       "kind": item.kind.rawValue, "available": url != nil]
+            if let url, let icon = cachedIcon(at: url) { info["icon"] = icon.dataURL }
+            return info
         }
+    }
+
+    func icon(for id: UUID) -> NSImage? {
+        guard let item = items.first(where: { $0.id == id }), let url = resolve(item) else { return nil }
+        return cachedIcon(at: url)?.image
+    }
+
+    func shortcutIcons() -> [String: String] {
+        var result: [String: String] = [:]
+        for (action, bundleID) in [("discord", "com.hnc.Discord"), ("obs", "com.obsproject.obs-studio")] {
+            if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID),
+               let icon = cachedIcon(at: url) { result[action] = icon.dataURL }
+        }
+        if let url = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first,
+           let icon = cachedIcon(at: url) { result["downloads"] = icon.dataURL }
+        return result
+    }
+
+    private func cachedIcon(at url: URL) -> CachedIcon? {
+        let key = url.path as NSString
+        let modified = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+        if let cached = iconCache.object(forKey: key), cached.modified == modified,
+           cached.expires > ProcessInfo.processInfo.systemUptime { return cached }
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 96, pixelsHigh: 96,
+                                            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                                            isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = context
+        NSWorkspace.shared.icon(forFile: url.path).draw(in: NSRect(x: 0, y: 0, width: 96, height: 96),
+                                                      from: .zero, operation: .copy, fraction: 1,
+                                                      respectFlipped: true, hints: [.interpolation: NSImageInterpolation.high.rawValue])
+        NSGraphicsContext.restoreGraphicsState()
+        guard let png = bitmap.representation(using: .png, properties: [:]) else { return nil }
+        let image = NSImage(size: NSSize(width: 48, height: 48))
+        image.addRepresentation(bitmap)
+        let cached = CachedIcon(image: image, png: png, modified: modified)
+        iconCache.setObject(cached, forKey: key, cost: bitmap.bytesPerRow * bitmap.pixelsHigh + cached.dataURL.utf8.count)
+        return cached
     }
 
     func saveGroup(id: UUID?, name: String, memberIDs: [UUID]) {
@@ -178,7 +237,15 @@ struct LaunchFavoritesSettings: View {
                 Text("加入的 App 和資料夾會出現在已配對 iPad 的快捷頁。").font(.callout).foregroundStyle(.secondary)
                 ForEach(favorites.items) { item in
                     HStack {
-                        Label(item.name, systemImage: item.kind == .app ? "app" : "folder")
+                        Label {
+                            Text(item.name)
+                        } icon: {
+                            if let image = favorites.icon(for: item.id) {
+                                Image(nsImage: image).resizable().scaledToFit().frame(width: 22, height: 22)
+                            } else {
+                                Image(systemName: item.kind == .app ? "app" : "folder")
+                            }
+                        }
                         Spacer()
                         Button { favorites.move(item.id, by: -1) } label: { Image(systemName: "arrow.up") }
                             .disabled(item.id == favorites.items.first?.id).accessibilityLabel("上移" + item.name)

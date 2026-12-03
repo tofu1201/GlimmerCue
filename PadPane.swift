@@ -172,6 +172,8 @@ final class PadSession: ObservableObject {
                 return .json(["playback": await deck.playbackForViewer()])
             case "/controls/favorites":
                 return .json(["items": favorites.snapshot(), "groups": favorites.groupSnapshot()])
+            case "/controls/shortcut-icons":
+                return .json(["icons": favorites.shortcutIcons()])
             case "/action/open-group":
                 guard let expected, expected.utf8.count == 36, let id = UUID(uuidString: expected) else { return PadResponse(400) }
                 let result = await favorites.openGroup(id)
