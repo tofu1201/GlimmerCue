@@ -969,7 +969,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     } catch {if (run===generation)say('尚未確認來源切換結果，正在更新。');}
     finally {sending=false;commandSequence++;controls();schedule(0);}
   });
-  const labels = {live:'麥克風開啟', muted:'已靜音', unknown:'麥克風狀態未知', permission:'麥克風待授權', offline:'Discord 未開啟'};
+  const labels = {live:'麥克風開啟', muted:'已靜音', unknown:'重新連接麥克風', permission:'麥克風待授權', offline:'Discord 未開啟'};
   const reasons = {
     trackChanged:'歌曲已切換，請確認目前曲目再調整進度。',
     spotifyPermission:'請在 Mac 的 GlimmerCue 連接 Spotify 播放進度。',
@@ -982,8 +982,9 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     spotifyUnavailable:'Spotify 尚未確認播放操作，請查看 Mac 上的 Spotify。',
     stale:'麥克風狀態剛剛改變，請確認後再按。',
     unconfirmed:'指令已送出，正在確認 Discord 的狀態。',
-    unknown:'找不到 Discord 的麥克風按鈕。請在 Mac 展開 Discord 主視窗。',
+    unknown:'暫時讀不到 Discord 的麥克風。請按「重新連接麥克風」再試一次。',
     offline:'請先在 Mac 開啟 Discord。', permission:'請在 Mac 允許 GlimmerCue使用「輔助使用」。',
+    dialogOpen:'請先關閉 Discord 的設定或對話框，再按「重新連接麥克風」。',
     busy:'上一個操作仍在處理。'
   };
   const key = 'macHelperPairing';
@@ -1054,7 +1055,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     updateFavorites();
     const online = hasFreshState();
     for (const id of actions) {
-      const disabled = !(editingOrder && deckActions.includes(id)) && (sending || !online || Date.now() < cooldownUntil || (id==='obs' && Date.now()<obsLaunchUntil) || (id==='pet' && typeof state?.petEnabled!=='boolean') || (deckActions.includes(id) && (!showingDeck || el(id).hidden)) || (id==='discord-deafen' && (!['on','off'].includes(phones) || Date.now()-lastStateAt>6500)) || (id === 'mic' && (!['live','muted'].includes(mic) || Date.now() - lastStateAt > 6500)));
+      const disabled = !(editingOrder && deckActions.includes(id)) && (sending || !online || Date.now() < cooldownUntil || (id==='obs' && Date.now()<obsLaunchUntil) || (id==='pet' && typeof state?.petEnabled!=='boolean') || (deckActions.includes(id) && (!showingDeck || el(id).hidden)) || (id==='discord-deafen' && (!['on','off'].includes(phones) || Date.now()-lastStateAt>6500)) || (id === 'mic' && (!['live','muted','unknown'].includes(mic) || Date.now() - lastStateAt > 6500)));
       if (el(id).disabled !== disabled) el(id).disabled = disabled;
     }
     updateDetailButtons();
@@ -1872,7 +1873,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const deafen={on:'已拒聽',off:'可聽見語音'}[data.deafen] || '耳機狀態未知';
     write(el('detailStatus'),mic+' · '+deafen);
     const buttons=[
-      {id:'mic',label:data.mic==='muted'?'開啟麥克風':'麥克風靜音',available:acts.includes('mic')&&['live','muted'].includes(data.mic)},
+      {id:data.mic==='unknown'?'mic-reconnect':'mic',label:data.mic==='unknown'?'重新連接麥克風':data.mic==='muted'?'開啟麥克風':'麥克風靜音',available:data.mic==='unknown'?acts.includes('mic-reconnect'):acts.includes('mic')&&['live','muted'].includes(data.mic)},
       {id:'discord-deafen',label:data.deafen==='on'?'解除拒聽':'開啟拒聽',available:acts.includes('discord-deafen')&&['on','off'].includes(data.deafen)}
     ];
     const body=el('detailBody'),shape=JSON.stringify(buttons);
@@ -1924,7 +1925,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     else if (id==='obs-scene') controlState=encodeURIComponent(button.dataset.scene);
     else if (id==='obs-audio-mute' || id==='obs-audio-unmute') controlState=encodeURIComponent(button.dataset.source);
     else if (Object.hasOwn(recordNames,id)) controlState=data.record;
-    else if (id!=='mic' && id!=='obs-show-recording') return;
+    else if (id!=='mic' && id!=='mic-reconnect' && id!=='obs-show-recording') return;
     stopDetailRead();const epoch=detailEpoch;
     commandSequence++;sending=true;controls();say('');
     try {
@@ -1933,6 +1934,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       if (res.code===401) {needPair();return;}
       if (res.code===429) {say('請稍候 '+backOff(res.retry)+' 秒再操作。');return;}
       if (res.code!==200) say(reasons[res.data?.code] || '操作未確認，請確認 Mac 上的狀態。');
+      else if (id==='mic-reconnect') say('已重新連接 Discord 麥克風。');
       else if (id==='obs-show-recording') say('已在 Mac 的 Finder 顯示錄影位置。');
     } catch {
       if (epoch===detailEpoch) say('尚未確認操作結果，請查看 Mac。');
@@ -1957,11 +1959,11 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     if (el(id).disabled || sending || !state || !token) return;
     if (id==='awake') {chooseMode('deck');setDetail(id);schedule(0);return;}
     if (id === 'obs' && !launchObs && state.obsRunning===true) { chooseMode('obs'); return; }
-    const expected = id === 'mic' ? state.mic : '';
-    const action = id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id;
+    const action = id==='mic' && state.mic==='unknown' ? 'mic-reconnect' : id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id;
+    const expected = action === 'mic' ? state.mic : '';
     const navigationAtPress = navigationVersion;
     const run = generation;
-    commandSequence++; sending = true; controls(); say('');
+    commandSequence++; sending = true; controls(); say(action==='mic-reconnect'?'正在重新連接 Discord 麥克風…':'');
     try {
       const res = await request('/action/' + action,'POST',expected,id==='discord-deafen'?state.discordDeafen:['previous','playpause','next'].includes(id)?state.musicPlayer || '':controlState);
       if (run !== generation) return;
@@ -1976,12 +1978,13 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
         if (mode==='deck' && navigationAtPress===navigationVersion) chooseMode('auto');
         updateView();
       } else if (res.code === 200 && id==='discord' && showingDeck && !document.hidden && navigationAtPress===navigationVersion) {chooseMode('deck');setDetail(id);}
+      else if (res.code === 200 && action==='mic-reconnect') say('已重新連接 Discord 麥克風。');
       else if (res.code === 200 && actionDone[id]) say(actionDone[id]);
       if (res.code !== 200) {
         say(reasons[res.data?.code] || (res.code === 403 ? '控制請求遭拒，請重新整理本頁。' : 'Mac 未完成指令，請確認 App 狀態。'));
       }
     } catch {
-      if (run === generation) say(id === 'mic' ? '尚未確認靜音結果，正在更新狀態。' : (actionDone[id] ? '操作結果尚未確認，請查看 Mac。' : '尚未確認播放結果，請查看目前的播放器。'));
+      if (run === generation) say(action==='mic-reconnect'?'重新連接尚未完成，請確認 Discord 已開啟。':id === 'mic' ? '尚未確認靜音結果，正在更新狀態。' : (actionDone[id] ? '操作結果尚未確認，請查看 Mac。' : '尚未確認播放結果，請查看目前的播放器。'));
     } finally {
       sending = false; commandSequence++; controls(); schedule(0);
       if (launchObs && activeDetail==='obs') queueDetail(0);

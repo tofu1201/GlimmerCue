@@ -10,7 +10,7 @@ app="$stage/GlimmerCue.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 arch="${GLIMMERCUE_ARCH:-$(uname -m)}"
 xcrun swiftc -swift-version 5 -O -parse-as-library -target "$arch-apple-macos14.0" \
-    MacHelperApp.swift PadPane.swift PadServer.swift PadPairing.swift DesktopDeck.swift DesktopPet.swift TextLyrics.swift LyricsProviders.swift LyricsMatch.swift OBSControls.swift OBSLevels.swift OBSAccessibility.swift OBSSettings.swift LyricsSource.swift DiscordMic.swift MemoryPane.swift DownloadsPane.swift AwakePane.swift LaunchFavorites.swift UpdateSupport.swift AppUpdater.swift PermissionsPane.swift \
+    MacHelperApp.swift PadPane.swift PadServer.swift PadPairing.swift DesktopDeck.swift DesktopPet.swift PetPlay.swift TextLyrics.swift LyricsProviders.swift LyricsMatch.swift OBSControls.swift OBSLevels.swift OBSAccessibility.swift OBSSettings.swift LyricsSource.swift DiscordMic.swift MemoryPane.swift DownloadsPane.swift AwakePane.swift LaunchFavorites.swift UpdateSupport.swift AppUpdater.swift PermissionsPane.swift \
     -o "$app/Contents/MacOS/MacHelper"
 xcrun swiftc -swift-version 5 -O -parse-as-library -target "$arch-apple-macos14.0" \
     UpdateSupport.swift UpdateInstaller.swift -o "$app/Contents/MacOS/GlimmerCueUpdater"

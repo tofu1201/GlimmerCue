@@ -40,7 +40,7 @@ struct PermissionsPane: View {
             Text("按下需要的功能，依 macOS 提示允許 GlimmerCue。稍後也能從選單列回到這裡設定。")
                 .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 1) {
-                permissionRow("輔助使用", detail: "操作 Discord 靜音、拒聽與 OBS", symbol: "hand.point.up.left", status: accessibility ? "已允許" : "尚未允許", ready: accessibility, action: accessibility ? "查看設定" : "允許") {
+                permissionRow("輔助使用", detail: "操作 Discord、OBS 與桌寵鍵盤互動", symbol: "hand.point.up.left", status: accessibility ? "已允許" : "尚未允許", ready: accessibility, action: accessibility ? "查看設定" : "允許") {
                     if !accessibility { session.mic.requestAccess() }
                     openSettings("Accessibility")
                 }

@@ -142,6 +142,19 @@ private struct HelperMenu: View {
         }
         Divider()
         Toggle("顯示桌面小貓", isOn: Binding(get: { pet.isEnabled }, set: { pet.setEnabled($0) }))
+        Menu("桌寵設定") {
+            Picker("玩法", selection: Binding(get: { pet.style }, set: { pet.setStyle($0) })) {
+                ForEach(PetStyle.allCases) { Text($0.name).tag($0) }
+            }
+            Picker("配色", selection: Binding(get: { pet.theme }, set: { pet.setTheme($0) })) {
+                ForEach(PetTheme.allCases) { Text($0.name).tag($0) }
+            }.disabled(pet.style == .pixel)
+            Picker("大小", selection: Binding(get: { pet.size }, set: { pet.setSize($0) })) {
+                ForEach(PetSize.allCases) { Text($0.name).tag($0) }
+            }
+            Toggle("隨鍵盤與滑鼠互動", isOn: Binding(get: { pet.reactsToInput }, set: { pet.setReactsToInput($0) }))
+                .disabled(pet.style == .pixel)
+        }
         Divider()
         Button("權限設定…") { page = .permissions; showWindow() }
         Button("檢查更新…") {

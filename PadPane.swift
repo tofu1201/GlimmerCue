@@ -149,6 +149,7 @@ final class PadSession: ObservableObject {
                                           "hasFrame": source.latestJPEG != nil,
                                           "playback": playback, "deckActions": actions, "petEnabled": pet.isEnabled,
                                           "lyricMode": shareVideo ? "video" : "text"]
+                info["micReason"] = mic.diagnostic
                 let obsRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty
                 info["obsRunning"] = obsRunning
                 info["favoritesRevision"] = favorites.revision
@@ -206,6 +207,7 @@ final class PadSession: ObservableObject {
                 let currentMic = mic.read()
                 var actions: [String] = []
                 if ["live", "muted"].contains(currentMic) { actions.append("mic") }
+                if currentMic == "unknown" { actions.append("mic-reconnect") }
                 if ["on", "off"].contains(phones) { actions.append("discord-deafen") }
                 return .json(["mic": currentMic, "deafen": phones, "actions": actions])
             case "/action/discord-deafen":
@@ -233,6 +235,9 @@ final class PadSession: ObservableObject {
                 let result = await mic.toggle(expected: expected)
                 let data = (try? JSONSerialization.data(withJSONObject: ["mic": result.state, "code": result.code])) ?? Data()
                 return PadResponse(result.code == "ok" ? 200 : 409, "application/json", data)
+            case "/action/mic-reconnect":
+                let result = await mic.reconnect()
+                return .json(["mic": result.state, "code": result.code], status: result.code == "ok" ? 200 : 409)
             case "/action/music-source":
                 guard let expected, let preference = PlaybackPreference(rawValue: expected) else { return PadResponse(400) }
                 deck.selectPlayer(preference)
@@ -301,6 +306,8 @@ struct PadPane: View {
     @State private var copied = false
     @State private var playerStatus = ""
     @State private var authorizing = false
+    @State private var connectingMic = false
+    @State private var micStatus = ""
 
     init(session: PadSession) {
         self.session = session
@@ -367,6 +374,14 @@ struct PadPane: View {
                     Spacer()
                     if hasAX {
                         Text("已允許輔助使用").foregroundStyle(.secondary)
+                        Button(connectingMic ? "重新辨識中…" : "重新辨識") {
+                            connectingMic = true
+                            Task {
+                                let result = await session.mic.reconnect()
+                                micStatus = result.code == "ok" ? "已重新連接 Discord 麥克風。" : result.code == "dialogOpen" ? "請先關閉 Discord 的設定或對話框，再重新辨識。" : "暫時讀不到麥克風，請確認 Discord 的主視窗已開啟。"
+                                connectingMic = false
+                            }
+                        }.disabled(connectingMic)
                     } else {
                         Button("允許輔助使用…") {
                             session.mic.requestAccess()
@@ -374,6 +389,7 @@ struct PadPane: View {
                         }
                     }
                 }
+                if !micStatus.isEmpty { Text(micStatus).font(.caption).foregroundStyle(.secondary) }
                 LaunchFavoritesSettings(favorites: session.favorites)
                 OBSSettings(controls: session.obs)
                 Divider()
