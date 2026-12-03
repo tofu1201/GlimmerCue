@@ -13,7 +13,9 @@ final class PadSession: ObservableObject {
     let mic = DiscordMic()
     let obs = OBSControls()
     let pet: DesktopPet
+    let awake: AwakeSession
     let deck = DesktopDeck()
+    let favorites = LaunchFavorites()
     let textLyrics = TextLyrics()
     @Published private(set) var shareVideo = false
     @Published private(set) var loginStatus: SMAppService.Status = .notRegistered
@@ -126,8 +128,9 @@ final class PadSession: ObservableObject {
         refreshLoginStatus()
     }
 
-    init(pet: DesktopPet) {
+    init(pet: DesktopPet, awake: AwakeSession) {
         self.pet = pet
+        self.awake = awake
         server.videoEnabled = { [weak self] in self?.shareVideo == true }
         source.onFrame = { [weak server] frame in server?.publishFrame(frame) }
         server.onStreamAudienceChanged = { [weak source, weak server] watching in
@@ -139,7 +142,7 @@ final class PadSession: ObservableObject {
             switch path {
             case "/state":
                 let playback = await deck.playbackForViewer()
-                var actions = ["downloads", "discord", "obs", "pet"]
+                var actions = ["downloads", "discord", "obs", "pet", "awake"]
                 if pet.isEnabled { actions.append("pet-pat") }
                 if deck.canAdjustVolume { actions += ["volume-down", "volume-up"] }
                 var info: [String: Any] = ["mic": mic.read(), "lyrics": source.notice,
@@ -148,11 +151,13 @@ final class PadSession: ObservableObject {
                                           "lyricMode": shareVideo ? "video" : "text"]
                 let obsRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty
                 info["obsRunning"] = obsRunning
+                info["favoritesRevision"] = favorites.revision
+                if expected == "awake" { info["awake"] = awake.snapshot() }
                 if obsRunning && (expected == "workspace" || expected == "auto") {
                     info["discordDeafen"] = mic.readHeadphones()
                 }
                 if !shareVideo {
-                    let wantsLyrics = expected == "lyrics" || (expected != "deck" && !["stopped", "paused"].contains(playback))
+                    let wantsLyrics = expected == "lyrics" || (expected != "deck" && expected != "awake" && !["stopped", "paused"].contains(playback))
                     if wantsLyrics {
                         let clock = await deck.clockForViewer()
                         textLyrics.update(clock, fetch: true)
@@ -165,8 +170,23 @@ final class PadSession: ObservableObject {
                 return PadResponse(200, "application/json", data)
             case "/playback":
                 return .json(["playback": await deck.playbackForViewer()])
+            case "/controls/favorites":
+                return .json(["items": favorites.snapshot()])
+            case "/action/open-favorite":
+                guard let expected, expected.utf8.count == 36, let id = UUID(uuidString: expected) else { return PadResponse(400) }
+                return await favorites.open(id) ? PadResponse(200) : PadResponse(409)
             case "/controls/obs/levels":
                 return .json(await obs.levelSnapshot())
+            case "/controls/awake":
+                return .json(awake.snapshot())
+            case "/action/awake-start":
+                guard let expected, ["30", "60", "120"].contains(expected), let minutes = Int(expected) else { return PadResponse(400) }
+                let started = awake.start(for: TimeInterval(minutes * 60))
+                return .json(awake.snapshot(), status: started ? 200 : 409)
+            case "/action/awake-stop":
+                guard let expected, let id = UUID(uuidString: expected) else { return PadResponse(400) }
+                let stopped = awake.stop(matching: id)
+                return .json(awake.snapshot(), status: stopped ? 200 : 409)
             case "/controls/obs":
                 return .json(await obs.snapshot())
             case "/controls/discord":
@@ -331,6 +351,7 @@ struct PadPane: View {
                         }
                     }
                 }
+                LaunchFavoritesSettings(favorites: session.favorites)
                 OBSSettings(controls: session.obs)
                 Divider()
                 if let url = server.url {

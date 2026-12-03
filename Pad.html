@@ -66,16 +66,18 @@ button:active:enabled { transform: scale(.96); }
 #nightSettings label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block:10px; }
 #nightSettings select,#nightSettings button { min-height:44px; padding:7px 12px; font:inherit; color:inherit; background:#303b36; border:1px solid #57635c; border-radius:9px; }
 #nightSettings button { display:block; margin:16px 0 0 auto; }
-#nightClock {
+#nightClock,#focusNotice.night-notice {
   position:absolute;
   left:calc(env(safe-area-inset-left, 0px) + clamp(20px, 5vw, 76px));
-  bottom:calc(env(safe-area-inset-bottom, 0px) + clamp(20px, 6vh, 78px));
   color:#edf2fb;
+  text-shadow:0 2px 12px #090e22;
+  pointer-events:none;
+}
+#nightClock {
+  bottom:calc(env(safe-area-inset-bottom, 0px) + clamp(20px, 6vh, 78px));
   font:450 clamp(44px, 9vmin, 96px)/1 system-ui, sans-serif;
   font-variant-numeric:tabular-nums;
   letter-spacing:-.045em;
-  text-shadow:0 2px 12px #090e22;
-  pointer-events:none;
 }
 @media (max-width:660px) {
   #previewNight { width:44px; padding:0; justify-content:center; }
@@ -150,12 +152,35 @@ header { z-index:2; }
 .deck-tiles button:disabled { opacity:.58; }
 .deck-tiles svg { width:32px; height:32px; color:var(--ink); }
 #downloads { --tile:#213c34; --ink:#a4eed2; }
+#awake { --tile:#383329; --ink:#f4d49c; }
 #discord { --tile:#33334c; --ink:#c8c3ff; }
 #obs { --tile:#323537; --ink:#e0e3e4; }
 #volume-down, #volume-up { --tile:#30332f; --ink:#e6e8cd; grid-column:span 3; min-height:92px; flex-direction:row; align-items:center; justify-content:flex-start; }
 #deckEmpty { color:#ccd3ce; }
+#favoriteLaunches { margin-top:18px; }
+#favoriteLaunches h2 { margin:0 0 8px; font-size:17px; }
+#favoriteLaunches p { margin:0; color:#bcc9c2; font-size:14px; }
+#favoriteTiles { display:flex; flex-wrap:wrap; gap:7px; }
+#favoriteTiles button { display:flex; gap:8px; align-items:center; min-height:44px; max-width:100%; padding:5px 12px;
+  background:#283832; border:1px solid #495e53; color:#e1eee7; border-radius:10px; text-align:left; overflow-wrap:anywhere; }
+#favoriteTiles small { color:#b5c6bc; white-space:nowrap; }
+#favoriteTiles button:disabled { opacity:.6; }
 .deck-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
 .deck-content .deck-heading h1 { margin:0; }
+.deck-heading #focusOpen { margin-inline-start:auto; }
+#focusDialog { width:min(330px,calc(100% - 24px)); padding:20px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
+#focusDialog::backdrop { background:#080c0bb8; }
+#focusDialog h2 { margin:0; font-size:20px; }
+.focus-heading,.focus-actions,.focus-modes { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+#focusDialog button,#focusNotice button { padding:6px 12px; min-height:44px; min-width:44px; border-radius:9px; color:#e4ece6; border:1px solid #515f58; background:#303b36; }
+.focus-modes { margin-top:12px; }
+.focus-modes button,.focus-actions button { flex:1; }
+#focusDialog .focus-modes button[aria-pressed="true"],#focusDialog #focusToggle { background:#c4e8d7; color:#14261c; border-color:#b5d9c8; }
+#focusClock { display:block; text-align:center; font:550 56px/1.15 ui-monospace,Menlo,monospace; letter-spacing:-.05em; margin:18px 0 0; }
+#focusState { min-height:1.45em; margin:4px 0 15px; text-align:center; color:#b6c7bb; }
+#focusNotice { position:fixed; z-index:6; left:50%; bottom:calc(var(--safe-bottom) + 70px); transform:translateX(-50%); display:flex; align-items:center; gap:12px; padding:5px 7px 5px 14px; background:#253a30; border:1px solid #709482; border-radius:12px; white-space:nowrap; }
+#focusNotice.night-notice { position:fixed; z-index:10001; transform:none; bottom:calc(env(safe-area-inset-bottom, 0px) + clamp(20px, 6vh, 78px) + clamp(44px, 9vmin, 96px) + 4px); font-size:clamp(16px,2.4vmin,24px); padding:0; border:0; background:none; }
+#focusNotice.night-notice button { display:none; }
 .deck-heading button,#orderEditor button { min-height:44px; padding:0 13px; border-radius:10px; color:#d7ece2;
  background:#283631; border:1px solid #4a5b52; font:inherit; font-size:15px; }
 #orderList { list-style:none; padding:0; margin:0 0 12px; }
@@ -228,6 +253,9 @@ body.controls-hidden #songTimeline { display:none; }
 #detailBack { font-size:15px; color:var(--silk); }
 #detailStatus { color:#becac2; margin:0 0 16px; }
 .detail-buttons { display:flex; flex-wrap:wrap; gap:9px; }
+.awake-panel { max-width:36rem; padding:clamp(18px,3vw,30px); border:1px solid #ead4ad32; border-radius:20px; background:#292a24; }
+.awake-panel p { margin:0 0 20px; color:#d8d8c8; line-height:1.55; }
+#detailBody .awake-panel button { flex:1; color:#f1e1c4; background:#403b2e; border-color:#b6a17d47; font-size:17px; }
 #detailBody h2 { font-size:18px; margin:20px 0 8px; }
 #detailBody button[aria-pressed="true"] { background:#294a3b; border-color:#addec1; }
 #detailBody button:disabled { opacity:.63; }
@@ -415,6 +443,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
 </figure>
 <section id="deck" aria-labelledby="deckTitle" hidden>
  <div class="deck-content" id="deckHome"><div class="deck-heading"><h1 id="deckTitle">Mac 快捷操作</h1>
+  <button type="button" id="focusOpen" aria-haspopup="dialog" aria-controls="focusDialog">專注計時</button>
   <button type="button" id="editOrder" aria-expanded="false" aria-controls="orderEditor" hidden>調整順序</button></div>
  <div id="orderEditor" hidden><ol id="orderList" aria-label="快捷鍵順序"></ol>
   <button type="button" id="resetOrder">還原預設順序</button><span id="orderMessage" role="status"></span></div>
@@ -426,7 +455,11 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
 <button type="button" id="volume-up" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l5-4v14l-5-4H2zm13 3h7m-3.5-3.5v7"/></svg><span>調高音量</span></button>
 <button type="button" id="pet" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 11V4l5 3a12 12 0 0 1 6 0l5-3v7c2 7-2 10-8 10s-10-3-8-10z"/><path d="M8 12h1m6 0h1m-5 3 1 1 1-1"/></svg><span id="petName">桌面小貓</span></button>
 <button type="button" id="pet-pat" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/></svg><span>摸摸小貓</span></button>
-</div><p id="deckEmpty" hidden>目前沒有可用的快捷操作。</p></div>
+<button type="button" id="awake" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9h2a3 3 0 0 1 0 6h-2M4 21h14M7 3v2m4-3v3"/></svg><span>保持喚醒</span></button>
+</div><p id="deckEmpty" hidden>目前沒有可用的快捷操作。</p>
+  <section id="favoriteLaunches" aria-labelledby="favoriteHeading" hidden>
+    <h2 id="favoriteHeading">常用啟動項目</h2><div id="favoriteTiles"></div><p id="favoriteHint" hidden></p>
+  </section></div>
  <div class="deck-content" id="appDetail" hidden>
   <div id="detailHead"><button type="button" id="detailBack" aria-label="返回控制台"><span class="back-arrow" aria-hidden="true">‹</span><span class="back-label"> 返回</span></button><h1 id="detailTitle"></h1><span id="obsLink" role="status" hidden></span><button type="button" id="obsFull" aria-label="全螢幕" title="全螢幕" hidden>⛶</button></div>
   <div id="detailInfo"><p id="detailStatus" role="status"></p><button type="button" id="obsLaunch" hidden disabled>在 Mac 開啟 OBS</button></div><div id="detailBody"></div>
@@ -486,6 +519,17 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     <button>完成</button>
   </form>
 </dialog>
+<dialog id="focusDialog" aria-labelledby="focusTitle">
+  <div class="focus-heading"><h2 id="focusTitle">專注計時</h2><button type="button" id="focusClose" aria-label="關閉計時器視窗">關閉</button></div>
+  <div class="focus-modes" role="group" aria-label="計時模式">
+    <button type="button" id="focusWork" aria-pressed="true">專注 25 分</button>
+    <button type="button" id="focusBreak" aria-pressed="false">休息 5 分</button>
+  </div>
+  <span id="focusClock" role="timer" aria-label="剩餘時間">25:00</span>
+  <p id="focusState" role="status"></p>
+  <div class="focus-actions"><button type="button" id="focusToggle">開始</button><button type="button" id="focusReset">重設</button></div>
+</dialog>
+<div id="focusNotice" hidden><span id="focusMessage" role="status"></span><button type="button" id="focusDismiss">知道了</button></div>
 <footer>
   <div id="feedback">
     <p id="message" role="status" hidden></p>
@@ -521,7 +565,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   const frame = el('frame'), ambient = el('ambient'), lyrics = el('lyrics'), badge = el('connection');
   const microphone = el('mic'), feedback = el('message'), fullscreen = el('fullscreen');
   const stage = document.querySelector('.stage'), player = document.querySelector('main');
-  const deckActions = ['downloads','discord','obs','volume-down','volume-up','pet','pet-pat'];
+  const deckActions = ['downloads','discord','obs','volume-down','volume-up','pet','pet-pat','awake'];
   const orderKey = 'macHelperShortcutOrder';
   let shortcutOrder = readShortcutOrder(), editingOrder = false, orderListSignature = '';
   function readShortcutOrder() {
@@ -551,6 +595,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     visible(el('editOrder'),canEdit); visible(el('orderEditor'),editingOrder); visible(el('deckTiles'),!editingOrder);
     write(el('editOrder'),editingOrder?'完成':'調整順序');
     el('editOrder').setAttribute('aria-expanded',String(editingOrder));
+    updateFavorites();
     if (!editingOrder) { orderListSignature=''; return; }
     const labels=available.map(id=>el(id).querySelector('span').textContent);
     const signature=JSON.stringify([available,labels]);
@@ -602,13 +647,84 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   const actionDone = {downloads:'已開啟下載項目。',discord:'已開啟 Discord。','volume-down':'已調低音量。','volume-up':'已調高音量。','pet-pat':'已摸摸桌面小貓。'};
   const modes = [...document.querySelectorAll('#viewModes button')];
   const cooldownKey = 'macHelperCooldown';
-  let mode = 'auto', showingDeck = false, lyricsVisible=true, cooldownUntil = 0;
+  let mode = location.pathname==='/deck' ? 'deck' : 'auto', showingDeck = false, lyricsVisible=true, cooldownUntil = 0;
   let obsLaunchUntil = 0, navigationVersion = 0;
   let activeDetail = '', detailData = null, detailStamp = 0, detailController = null, detailTimer, detailEpoch = 0, detailAsleep = false;
   try {
     const saved = Number(sessionStorage.getItem(cooldownKey));
     if (Number.isFinite(saved) && saved > Date.now()) cooldownUntil = saved;
   } catch {}
+  let favoriteItems=[], favoriteRead=null, nextFavoriteRead=0, favoriteShape='', favoriteRevision=null, favoritesLoaded=false;
+  function updateFavorites() {
+    const shown=!!token && !el('deckHome').hidden && !el('deck').hidden && !editingOrder && !asleep && !document.hidden;
+    const section=el('favoriteLaunches'), tiles=el('favoriteTiles');
+    if (!shown) {
+      visible(section,false);
+      favoriteRead?.abort(); favoriteRead=null; nextFavoriteRead=0;
+      return;
+    }
+    if (favoriteRevision!==state?.favoritesRevision) {
+      favoriteRevision=state?.favoritesRevision; nextFavoriteRead=0; favoritesLoaded=false;
+      favoriteRead?.abort(); favoriteRead=null;
+    }
+    visible(section,mode==='deck' || favoriteItems.length>0);
+    const shape=JSON.stringify(favoriteItems);
+    if (shape!==favoriteShape) {
+      favoriteShape=shape; tiles.replaceChildren();
+      for (const item of favoriteItems) {
+        const button=document.createElement('button'), name=document.createElement('span'), kind=document.createElement('small');
+        button.type='button'; button.dataset.id=item.id;
+        name.textContent=item.name;
+        kind.textContent=item.available?(item.kind==='app'?'App':'資料夾'):'無法開啟';
+        button.append(name,kind); tiles.append(button);
+      }
+    }
+    const online=hasFreshState() && Date.now()>=cooldownUntil;
+    [...tiles.children].forEach((button,index)=>button.disabled=!online || !favoritesLoaded || sending || !favoriteItems[index].available);
+    visible(el('favoriteHint'),favoriteItems.length===0);
+    write(el('favoriteHint'),favoritesLoaded?'可在 Mac 的 iPad 控制板設定加入 App 或資料夾。':'正在讀取啟動項目…');
+    if (online && !favoriteRead && Date.now()>=nextFavoriteRead) readFavorites();
+  }
+  async function readFavorites() {
+    const controller=new AbortController(), version=generation;
+    favoriteRead=controller;
+    try {
+      const reply=await request('/controls/favorites','GET','','',controller);
+      if (favoriteRead!==controller || version!==generation) return;
+      if (reply.code===401) { needPair(); return; }
+      if (reply.code===429) { backOff(reply.retry); return; }
+      if (reply.code!==200 || !Array.isArray(reply.data?.items)) throw Error('favorites');
+      favoriteItems=reply.data.items.filter(item=>typeof item?.id==='string' && typeof item.name==='string'
+        && ['app','folder'].includes(item.kind) && typeof item.available==='boolean');
+      favoritesLoaded=true;
+    } catch {
+      if (favoriteRead===controller && version===generation) favoritesLoaded=false;
+    } finally {
+      if (favoriteRead===controller) {
+        favoriteRead=null;
+        nextFavoriteRead=favoritesLoaded?(favoriteItems.length?Date.now()+60000:Infinity):Date.now()+3000;
+        updateFavorites();
+      }
+    }
+  }
+  el('favoriteTiles').addEventListener('click',async event=>{
+    const button=event.target.closest('button');
+    if (!button || button.disabled || el('favoriteLaunches').hidden || !hasFreshState() || sending || Date.now()<cooldownUntil) return;
+    const item=favoriteItems.find(row=>row.id===button.dataset.id && row.available);
+    if (!item) return;
+    const version=generation;
+    commandSequence++; sending=true; controls(); say('');
+    try {
+      const reply=await request('/action/open-favorite','POST','',item.id);
+      if (version!==generation) return;
+      if (reply.code===401) { needPair(); return; }
+      if (reply.code===429) { say('請稍候 '+backOff(reply.retry)+' 秒再操作。'); return; }
+      if (reply.code!==200) nextFavoriteRead=0;
+      say(reply.code===200?'已在 Mac 開啟「'+item.name+'」。':'Mac 無法開啟該項目，請到 Mac 檢查收藏。');
+    } catch {
+      if (version===generation) { nextFavoriteRead=0; say('尚未確認開啟結果，請查看 Mac。'); }
+    } finally { sending=false; commandSequence++; controls(); schedule(0); }
+  });
   function positionDetailHead(workspace) {
     const home=el('appDetail'),head=el('detailHead'),info=el('detailInfo');
     const card=workspace && el('detailBody').querySelector('.obs-transport');
@@ -623,7 +739,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const shortcuts=paired && mode==='auto' && ['paused','stopped'].includes(state?.playback);
     const deck=paired && (workspace || shortcuts || mode==='deck' || mode==='obs');
     const showLyrics=!deck || (workspace && !shortcuts);
-    const nextDetail=paired && (workspace || mode==='obs') ? 'obs' : paired && mode==='deck' && activeDetail==='discord' ? 'discord' : '';
+    const nextDetail=paired && (workspace || mode==='obs') ? 'obs' : paired && mode==='deck' && ['discord','awake'].includes(activeDetail) ? activeDetail : '';
     const advertised=Array.isArray(state?.deckActions)?state.deckActions:[];
     document.body.classList.toggle('workspace',workspace);
     showingDeck=deck;
@@ -655,7 +771,13 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     navigationVersion++;
     mode=next;updateView();controls();schedule(0);
   }
-  for (const item of modes) item.addEventListener('click',()=>chooseMode(item.dataset.mode));
+  for (const item of modes) item.addEventListener('click',()=>{
+    const next=item.dataset.mode;
+    if (next==='deck' || location.pathname==='/deck') {
+      history.replaceState(null,'',(next==='deck'?'/deck':'/')+location.search+location.hash);
+    }
+    chooseMode(next);
+  });
   const labels = {live:'麥克風開啟', muted:'已靜音', unknown:'麥克風狀態未知', permission:'麥克風待授權', offline:'Discord 未開啟'};
   const reasons = {
     trackChanged:'歌曲已切換，請確認目前曲目再調整進度。',
@@ -727,6 +849,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const phoneLabel=phones==='on'?'解除拒聽':phones==='off'?'開啟拒聽':'耳機狀態未知';
     write(el('deafenLabel'),phoneLabel);el('discord-deafen').setAttribute('aria-label','Discord '+phoneLabel);
     el('discord-deafen').setAttribute('aria-pressed',String(phones==='on'));el('deafenSlash').toggleAttribute('hidden',phones!=='on');
+    updateFavorites();
     const online = hasFreshState();
     for (const id of actions) {
       const disabled = sending || !online || Date.now() < cooldownUntil || (id==='obs' && Date.now()<obsLaunchUntil) || (id==='pet' && typeof state?.petEnabled!=='boolean') || (deckActions.includes(id) && (!showingDeck || el(id).hidden)) || (id==='discord-deafen' && (!['on','off'].includes(phones) || Date.now()-lastStateAt>6500)) || (id === 'mic' && (!['live','muted'].includes(mic) || Date.now() - lastStateAt > 6500));
@@ -1145,7 +1268,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const cancel = setTimeout(() => controller.abort(), method === 'POST' ? 7500 : 4500);
     try {
       const options = fetchOptions(method, controller, expected);
-      if (path === '/state') options.headers['X-Lyrics-View'] = mode==='obs' ? 'deck' : mode;
+      if (path === '/state') options.headers['X-Lyrics-View'] = activeDetail==='awake' ? 'awake' : mode==='obs' ? 'deck' : mode;
       if (controlState) options.headers['X-Control-State'] = controlState;
       const response = await fetch(path, options);
       if (response.status === 401) return {code:401};
@@ -1258,6 +1381,9 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       state = data; lastStateAt = Date.now();
       updateView(); controls();
       if (maybeSleep(data.playback)) return;
+      if (activeDetail==='awake' && Array.isArray(data.awake?.actions)) {
+        detailData=data.awake;detailStamp=lastStateAt;renderAwake(detailData);
+      }
       if (activeDetail && reconnecting) queueDetail(0);
       if (!lyricsVisible) return;
       if (state.lyricMode === 'text') {
@@ -1486,7 +1612,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     visible(el('deckHome'),!id); visible(el('appDetail'),!!id);
     el('detailBody').replaceChildren(); el('detailBody').removeAttribute('data-shape');
     if (!id) return;
-    write(el('detailTitle'), id === 'obs' ? 'OBS 錄影控制' : 'Discord');
+    write(el('detailTitle'), {obs:'OBS 錄影控制',discord:'Discord',awake:'保持喚醒'}[id]);
     if (id==='obs') {
       el('detailBody').append(el('obsLayout').content.cloneNode(true));renderObs(null);
       if (window.IntersectionObserver) {
@@ -1504,7 +1630,31 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   function queueDetail(delay = 2500) {
     clearTimeout(detailTimer);
+    if (activeDetail==='awake') return; // This panel uses the existing /state refresh.
     if (mayReadDetail()) detailTimer = setTimeout(readDetail, Math.min(2147483647,Math.max(delay,cooldownUntil-Date.now())));
+  }
+  function renderAwake(data) {
+    const body=el('detailBody'), shape=JSON.stringify([data.sessionID || '',data.endsAt,data.actions]);
+    if (shape!==body.dataset.shape) {
+      body.dataset.shape=shape;
+      const panel=node('div','awake-panel'),row=node('div','detail-buttons');
+      let status='選擇要讓 Mac 保持喚醒的時間';
+      if (data.active) {
+        const end=new Date(data.endsAt*1000).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'});
+        status='Mac 正保持喚醒 · '+end+' 結束';
+        const button=node('button','');button.type='button';
+        setAction(button,'awake-stop','提早結束',data.actions.includes('awake-stop'));row.append(button);
+      } else {
+        for (const [minutes,label] of [[30,'30 分鐘'],[60,'1 小時'],[120,'2 小時']]) {
+          const button=node('button','');button.type='button';button.dataset.minutes=String(minutes);
+          setAction(button,'awake-start',label,data.actions.includes('awake-start'));row.append(button);
+        }
+      }
+      panel.append(node('p','','計時期間 Mac 可繼續下載或處理工作，螢幕仍可休眠。'),row);
+      body.replaceChildren(panel);body.dataset.awakeStatus=status;
+    }
+    write(el('detailStatus'),body.dataset.awakeStatus);
+    updateDetailButtons();
   }
   function renderDetail(data) {
     const acts = Array.isArray(data.actions) ? data.actions : [];
@@ -1560,6 +1710,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const expected=id==='mic'?data.mic:'';
     let controlState='';
     if (id==='discord-deafen') controlState=data.deafen;
+    else if (id==='awake-start') controlState=button.dataset.minutes;
+    else if (id==='awake-stop') controlState=data.sessionID;
     else if (id==='obs-scene') controlState=encodeURIComponent(button.dataset.scene);
     else if (id==='obs-audio-mute' || id==='obs-audio-unmute') controlState=encodeURIComponent(button.dataset.source);
     else if (Object.hasOwn(recordNames,id)) controlState=data.record;
@@ -1594,6 +1746,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   async function command(id,launchObs=false,controlState='') {
     controls();
     if (el(id).disabled || sending || !state || !token) return;
+    if (id==='awake') {chooseMode('deck');setDetail(id);schedule(0);return;}
     if (id === 'obs' && !launchObs && state.obsRunning===true) { chooseMode('obs'); return; }
     const expected = id === 'mic' ? state.mic : '';
     const action = id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id;
@@ -1678,6 +1831,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     }
   }
   function clearReadings() {
+    favoriteRead?.abort(); favoriteRead=null; nextFavoriteRead=0;
+    favoritesLoaded=false; favoriteItems=[];
     state = null; lastStateAt = 0; stopDetailRead(); controls(); closeVideo(); stopText();
     if (activeDetail==='obs') renderObs(detailData,'與 Mac 的連線中斷，正在重新連線。');
   }
@@ -1724,6 +1879,88 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   updateView();
   if (!token) needPair(); else { controls(); schedule(0); }
   if (previewOnOpen) enterNight(true);
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  const key='glimmerCueFocusTimer', el=id=>document.getElementById(id);
+  const duration={work:25*60000,rest:5*60000}, names={work:'專注',rest:'休息'};
+  const dialog=el('focusDialog');
+  let timeout, sleeping=el('nightStreet')?.hidden===false, pageHidden=false;
+  const initial=mode=>({mode,remaining:duration[mode],deadline:0,notice:false});
+  let timer=initial('work');
+  function restore() {
+    try {
+      const state=JSON.parse(localStorage.getItem(key));
+      if (state && Object.hasOwn(duration,state.mode) && Number.isSafeInteger(state.remaining)
+          && state.remaining>=0 && state.remaining<=duration[state.mode] && Number.isSafeInteger(state.deadline)
+          && state.deadline>=0 && typeof state.notice==='boolean') timer=state;
+    } catch {}
+  }
+  function persist() {
+    try { localStorage.setItem(key,JSON.stringify(timer)); } catch {}
+  }
+  function render() {
+    clearTimeout(timeout);
+    if (document.hidden || pageHidden) return;
+    const left=timer.deadline ? Math.max(0,timer.deadline-Date.now()) : timer.remaining;
+    if (timer.deadline && !left) {
+      const expiredAt=timer.deadline;
+      restore();
+      if (timer.deadline!==expiredAt) { render();return; }
+      timer={mode:timer.mode,remaining:0,deadline:0,notice:true};
+      persist();
+    }
+    const running=timer.deadline>0, name=names[timer.mode], seconds=Math.ceil(left/1000);
+    const paused=!running && left>0 && left<duration[timer.mode];
+    const state=running?name+'中':paused?'已暫停':left===0?name+'時間到':'準備開始';
+    el('focusOpen').textContent=running?name+'中':paused?'計時已暫停':'專注計時';
+    el('focusClock').textContent=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
+    if(el('focusState').textContent!==state) el('focusState').textContent=state;
+    el('focusToggle').textContent=running?'暫停':paused?'繼續':left===0?'再開始':'開始';
+    el('focusReset').disabled=!running && left===duration[timer.mode];
+    el('focusWork').setAttribute('aria-pressed',String(timer.mode==='work'));
+    el('focusBreak').setAttribute('aria-pressed',String(timer.mode==='rest'));
+    el('focusNotice').classList.toggle('night-notice',sleeping);
+    el('focusNotice').hidden=!timer.notice || dialog.open;
+    if(timer.notice && el('focusMessage').textContent!==state) el('focusMessage').textContent=state;
+    if(running) timeout=setTimeout(render,dialog.open ? (left%1000 || 1000) : Math.min(left,2147483647));
+  }
+  function reset(mode) {
+    timer=initial(mode);persist();render();
+  }
+  function resumePage() { restore();render(); }
+  el('focusOpen').addEventListener('click',()=>{dialog.showModal();resumePage();});
+  el('focusClose').addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',render);
+  dialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+  el('focusWork').addEventListener('click',()=>{if(timer.mode!=='work')reset('work');});
+  el('focusBreak').addEventListener('click',()=>{if(timer.mode!=='rest')reset('rest');});
+  el('focusReset').addEventListener('click',()=>reset(timer.mode));
+  el('focusToggle').addEventListener('click',()=>{
+    resumePage();
+    const now=Date.now();
+    if(timer.deadline) {
+      timer.remaining=Math.max(0,timer.deadline-now);
+      timer.deadline=0;
+    } else {
+      timer.remaining=timer.remaining || duration[timer.mode];
+      timer.deadline=now+timer.remaining;
+    }
+    timer.notice=false;persist();render();
+  });
+  el('focusDismiss').addEventListener('click',()=>{timer.notice=false;persist();render();});
+  window.addEventListener('storage',event=>{if(event.key===key)resumePage();});
+  window.addEventListener('pagehide',()=>{pageHidden=true;clearTimeout(timeout);});
+  window.addEventListener('pageshow',()=>{pageHidden=false;resumePage();});
+  document.addEventListener('visibilitychange',resumePage);
+  window.addEventListener('pad-idle',event=>{
+    sleeping=event.detail===true;
+    if(sleeping && dialog.open)dialog.close();
+    resumePage();
+  });
+  resumePage();
 })();
 </script>
 </body>

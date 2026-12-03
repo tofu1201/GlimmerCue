@@ -387,7 +387,7 @@ final class PadServer: ObservableObject {
         guard let host = fields["host"]?.lowercased(),
               host == "\(ip):\(port)" || localHostName.map({ host == "\($0):\(port)" }) == true else { return PadResponse(403) }
         let method = String(first[0]), path = String(first[1])
-        if method == "GET", ["/", "/obs"].contains(path) { return PadResponse(200, "text/html; charset=utf-8", html) }
+        if method == "GET", ["/", "/obs", "/deck"].contains(path) { return PadResponse(200, "text/html; charset=utf-8", html) }
         if method == "GET", path == "/touch-icon.png" {
             guard let resource = Bundle.main.url(forResource: "TouchIcon", withExtension: "png"),
                   let icon = try? Data(contentsOf: resource) else { return PadResponse(404) }
@@ -407,11 +407,17 @@ final class PadServer: ObservableObject {
             return nil
         }
         guard let handle else { return PadResponse(409) }
-        if method == "GET", ["/state", "/frame", "/playback", "/controls/obs", "/controls/obs/levels", "/controls/discord"].contains(path) || path.hasPrefix("/lyrics?track=") {
+        if method == "GET", ["/state", "/frame", "/playback", "/controls/obs", "/controls/obs/levels",
+                             "/controls/discord", "/controls/favorites", "/controls/awake"].contains(path) || path.hasPrefix("/lyrics?track=") {
             if !contacted { contacted = true; message = "控制板已連線" }
             return await handle(path, path == "/state" ? fields["x-lyrics-view"] : nil)
         }
-        guard method == "POST", ["/action/mic", "/action/previous", "/action/next", "/action/playpause", "/action/seek", "/action/downloads", "/action/discord", "/action/obs", "/action/obs-show-recording", "/action/obs-record-start", "/action/obs-record-stop", "/action/obs-record-pause", "/action/obs-record-resume", "/action/obs-scene", "/action/obs-audio-mute", "/action/obs-audio-unmute", "/action/discord-deafen", "/action/pet-show", "/action/pet-hide", "/action/pet-pat", "/action/volume-down", "/action/volume-up"].contains(path)
+        guard method == "POST", ["/action/mic", "/action/previous", "/action/next", "/action/playpause", "/action/seek",
+                                 "/action/downloads", "/action/discord", "/action/obs", "/action/obs-show-recording",
+                                 "/action/obs-record-start", "/action/obs-record-stop", "/action/obs-record-pause", "/action/obs-record-resume",
+                                 "/action/obs-scene", "/action/obs-audio-mute", "/action/obs-audio-unmute", "/action/discord-deafen",
+                                 "/action/pet-show", "/action/pet-hide", "/action/pet-pat", "/action/volume-down", "/action/volume-up",
+                                 "/action/open-favorite", "/action/awake-start", "/action/awake-stop"].contains(path)
         else { return PadResponse(404) }
         guard !actionBusy else { return PadResponse(409) }
         guard Date().timeIntervalSince(lastAction) > 0.3 else { return PadResponse(429) }

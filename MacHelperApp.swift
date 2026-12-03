@@ -22,7 +22,7 @@ private enum ToolPage: String, CaseIterable, Identifiable {
 @MainActor
 private final class ApplicationDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     let pet = DesktopPet()
-    lazy var pad = PadSession(pet: pet)
+    lazy var pad = PadSession(pet: pet, awake: awake)
     let awake = AwakeSession()
     private var backgroundLaunch = ProcessInfo.processInfo.arguments.contains("--background")
 
@@ -118,9 +118,13 @@ private struct HelperMenu: View {
                 showWindow()
             }
             Button("複製 iPad 配對連結") {
-                let board = NSPasteboard.general
-                board.clearContents()
-                board.setString(url.absoluteString, forType: .string)
+                copyLink(url)
+            }
+            Button("複製 iPad 快捷頁連結") {
+                if var link = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                    link.path = "/deck"
+                    if let shortcutURL = link.url { copyLink(shortcutURL) }
+                }
             }
         } else {
             Button("iPad 控制板設定…") {
@@ -133,6 +137,12 @@ private struct HelperMenu: View {
         Divider()
         Button("結束 GlimmerCue") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
+    }
+
+    private func copyLink(_ url: URL) {
+        let board = NSPasteboard.general
+        board.clearContents()
+        board.setString(url.absoluteString, forType: .string)
     }
 
     private func showWindow() {

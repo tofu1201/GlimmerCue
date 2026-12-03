@@ -10,7 +10,7 @@ app="$stage/GlimmerCue.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 arch=$(uname -m)
 xcrun swiftc -swift-version 5 -O -parse-as-library -target "$arch-apple-macos14.0" \
-    MacHelperApp.swift PadPane.swift PadServer.swift PadPairing.swift DesktopDeck.swift DesktopPet.swift TextLyrics.swift LyricsMatch.swift OBSControls.swift OBSLevels.swift OBSAccessibility.swift OBSSettings.swift LyricsSource.swift DiscordMic.swift MemoryPane.swift DownloadsPane.swift AwakePane.swift \
+    MacHelperApp.swift PadPane.swift PadServer.swift PadPairing.swift DesktopDeck.swift DesktopPet.swift TextLyrics.swift LyricsMatch.swift OBSControls.swift OBSLevels.swift OBSAccessibility.swift OBSSettings.swift LyricsSource.swift DiscordMic.swift MemoryPane.swift DownloadsPane.swift AwakePane.swift LaunchFavorites.swift \
     -o "$app/Contents/MacOS/MacHelper"
 cp Info.plist "$app/Contents/Info.plist"
 cp MacHelper.icns MenuMarkTemplate.pdf TouchIcon.png Pad.html NightStreet.js "$app/Contents/Resources/"

@@ -8,11 +8,14 @@ final class AwakeSession: ObservableObject {
 
     private var assertion: IOPMAssertionID?
     private var expiryTask: Task<Void, Never>?
+    private(set) var sessionID: UUID?
 
     var isActive: Bool { endDate != nil }
 
-    func start(for seconds: TimeInterval) {
-        guard seconds.isFinite, seconds > 0, assertion == nil else { return }
+    @discardableResult
+    func start(for seconds: TimeInterval) -> Bool {
+        reconcileDeadline()
+        guard seconds.isFinite, seconds > 0, assertion == nil else { return false }
 
         let name = "Mac Helper - Timed Keep Awake" as CFString
         var newAssertion: IOPMAssertionID = 0
@@ -23,10 +26,12 @@ final class AwakeSession: ObservableObject {
         )
         guard result == kIOReturnSuccess else {
             errorMessage = "無法開始保持喚醒。請再試一次。"
-            return
+            return false
         }
 
         assertion = newAssertion
+        let id = UUID()
+        sessionID = id
         errorMessage = nil
         endDate = Date().addingTimeInterval(seconds)
         expiryTask = Task { [weak self] in
@@ -36,8 +41,32 @@ final class AwakeSession: ObservableObject {
                 return
             }
             // The OS releases the assertion at the deadline, independently of the UI.
-            self?.stop()
+            if self?.sessionID == id { self?.stop() }
         }
+        return true
+    }
+
+    private func reconcileDeadline() {
+        if let endDate, endDate <= Date() { stop() }
+    }
+
+    func snapshot() -> [String: Any] {
+        reconcileDeadline()
+        var state: [String: Any] = ["active": isActive, "mode": "system",
+                                    "actions": [isActive ? "awake-stop" : "awake-start"]]
+        if let endDate, let sessionID {
+            state["endsAt"] = endDate.timeIntervalSince1970
+            state["remainingSeconds"] = max(0, Int(ceil(endDate.timeIntervalSinceNow)))
+            state["sessionID"] = sessionID.uuidString
+        }
+        return state
+    }
+
+    func stop(matching id: UUID) -> Bool {
+        reconcileDeadline()
+        guard id == sessionID else { return false }
+        stop()
+        return true
     }
 
     func stop() {
@@ -47,6 +76,7 @@ final class AwakeSession: ObservableObject {
             IOPMAssertionRelease(assertion)
             self.assertion = nil
         }
+        sessionID = nil
         endDate = nil
     }
 
