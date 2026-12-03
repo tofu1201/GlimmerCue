@@ -26,7 +26,7 @@ enum LyricsMatch {
         return stripped.isEmpty ? text : stripped
     }
 
-    static func searchTitle(_ title: String) -> String { baseTitle(titleParts(title).title) }
+    static func searchTitle(_ title: String) -> String { titleParts(title).title }
     static func searchArtist(_ artist: String) -> String {
         artistParts(artist).first ?? artist.trimmingCharacters(in: .whitespacesAndNewlines)
     }
@@ -38,11 +38,11 @@ enum LyricsMatch {
         let text = raw.title + raw.artist
         guard hasHan(text), text.range(of: #"[\p{Hiragana}\p{Katakana}\p{Hangul}]"#, options: .regularExpression) == nil else { return [raw] }
         let simple = (title: simplified(raw.title), artist: simplified(raw.artist))
-        if simple != raw { return [raw, simple] }
+        if simple != raw { return [raw, (baseTitle(simple.title), simple.artist)] }
         let transform = StringTransform("Simplified-Traditional")
         let traditional = (title: raw.title.applyingTransform(transform, reverse: false) ?? raw.title,
                            artist: raw.artist.applyingTransform(transform, reverse: false) ?? raw.artist)
-        return traditional == raw ? [raw] : [raw, traditional]
+        return traditional == raw ? [raw] : [raw, (baseTitle(traditional.title), traditional.artist)]
     }
 
     private static func hasHan(_ text: String) -> Bool {
@@ -77,7 +77,7 @@ enum LyricsMatch {
             // matching live album and tight duration before accepting an unmarked title.
             guard sameAlbum, (wantedLive ? foundLiveAlbum : wantedLiveAlbum), difference <= 1.5 else { return nil }
         }
-        if !sameAlbum, !albumKey.isEmpty, !foundAlbum.isEmpty, wantedLiveAlbum || foundLiveAlbum { return nil }
+        if !sameAlbum, !albumKey.isEmpty, !foundAlbum.isEmpty, wantedLiveAlbum || foundLiveAlbum || (wantedLive && foundLive) { return nil }
 
         let artists = artistParts(artist).map(key).filter { !$0.isEmpty }
         let otherArtists = artistParts(candidateArtist).map(key).filter { !$0.isEmpty }
