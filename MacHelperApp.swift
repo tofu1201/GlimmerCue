@@ -1,0 +1,200 @@
+import AppKit
+import SwiftUI
+
+private enum ToolPage: String, CaseIterable, Identifiable {
+    case pad = "iPad 控制板"
+    case memory = "記憶體"
+    case downloads = "大檔案"
+    case awake = "保持喚醒"
+
+    var id: Self { self }
+
+    var symbol: String {
+        switch self {
+        case .pad: return "ipad.landscape"
+        case .memory: return "memorychip"
+        case .downloads: return "folder"
+        case .awake: return "cup.and.saucer"
+        }
+    }
+}
+
+@MainActor
+private final class ApplicationDelegate: NSObject, NSApplicationDelegate, ObservableObject {
+    let pet = DesktopPet()
+    lazy var pad = PadSession(pet: pet)
+    let awake = AwakeSession()
+    private var backgroundLaunch = ProcessInfo.processInfo.arguments.contains("--background")
+
+    private func checkLaunchEvent() {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent,
+              event.eventID == kAEOpenApplication else { return }
+        backgroundLaunch = backgroundLaunch || event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem ||
+            event.paramDescriptor(forKeyword: AEKeyword(keyAELaunchedAsLogInItem)) != nil
+    }
+
+    func applicationWillFinishLaunching(_ notification: Notification) { checkLaunchEvent() }
+
+    func applicationShouldOpenUntitledFile(_ sender: NSApplication) -> Bool {
+        checkLaunchEvent()
+        return !backgroundLaunch
+    }
+
+    func userOpenedSettings() { backgroundLaunch = false }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        userOpenedSettings()
+        return true
+    }
+
+    func settingsDidAppear() {
+        // SwiftUI can restore its last window independently of the AppKit
+        // untitled-window request. At login the menu bar owns the first UI.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.backgroundLaunch else { return }
+            for window in NSApp.windows where window.title == "GlimmerCue" { window.orderOut(nil) }
+        }
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        checkLaunchEvent()
+        settingsDidAppear()
+        pet.restoreIfEnabled()
+        if !pad.restore(), ProcessInfo.processInfo.arguments.contains("--pair-ipad"),
+           let link = PadAddress.localLinks().first {
+            Task { await pad.beginSetup(on: link) }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        pet.stop()
+        awake.stop()
+        pad.shutdown()
+    }
+}
+
+@main
+struct MacHelperApp: App {
+    @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var delegate
+    @State private var page = ToolPage.pad
+
+    var body: some Scene {
+        Window("GlimmerCue", id: "main") {
+            HelperWindow(pad: delegate.pad, awake: delegate.awake, page: $page)
+                .onAppear { delegate.settingsDidAppear() }
+        }
+        .defaultSize(width: 840, height: 520)
+        .windowResizability(.contentMinSize)
+        .commands {
+            CommandMenu("工具") {
+                ForEach(Array(ToolPage.allCases.enumerated()), id: \.element) { index, tool in
+                    Button(tool.rawValue) { page = tool }
+                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                }
+            }
+        }
+
+        MenuBarExtra("GlimmerCue", image: "MenuMarkTemplate") {
+            HelperMenu(server: delegate.pad.server, pet: delegate.pet, page: $page, userOpenedSettings: delegate.userOpenedSettings)
+        }
+        .menuBarExtraStyle(.menu)
+    }
+}
+
+private struct HelperMenu: View {
+    @Environment(\.openWindow) private var openWindow
+    @ObservedObject var server: PadServer
+    @ObservedObject var pet: DesktopPet
+    @Binding var page: ToolPage
+    let userOpenedSettings: () -> Void
+
+    var body: some View {
+        Button("打開 GlimmerCue") { showWindow() }
+        if let url = server.url {
+            Button("顯示 iPad 配對碼") {
+                page = .pad
+                showWindow()
+            }
+            Button("複製 iPad 配對連結") {
+                let board = NSPasteboard.general
+                board.clearContents()
+                board.setString(url.absoluteString, forType: .string)
+            }
+        } else {
+            Button("iPad 控制板設定…") {
+                page = .pad
+                showWindow()
+            }
+        }
+        Divider()
+        Toggle("顯示桌面小貓", isOn: Binding(get: { pet.isEnabled }, set: { pet.setEnabled($0) }))
+        Divider()
+        Button("結束 GlimmerCue") { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
+    }
+
+    private func showWindow() {
+        userOpenedSettings()
+        openWindow(id: "main")
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+
+private struct HelperWindow: View {
+    let pad: PadSession
+    @ObservedObject var awake: AwakeSession
+    @Binding var page: ToolPage
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(ToolPage.allCases) { tool in
+                    Button {
+                        page = tool
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: tool.symbol)
+                                .frame(width: 21)
+                            Text(tool.rawValue)
+                            Spacer()
+                            if tool == .awake && awake.isActive {
+                                Image(systemName: "timer")
+                                    .help("保持喚醒計時中")
+                            }
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 9)
+                        .background {
+                            if page == tool {
+                                RoundedRectangle(cornerRadius: 8)
+                                    .fill(Color.accentColor.opacity(0.17))
+                            }
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .font(.body.weight(page == tool ? .semibold : .regular))
+                    .accessibilityAddTraits(page == tool ? .isSelected : [])
+                }
+                Spacer()
+            }
+            .padding(12)
+            .frame(width: 150)
+            .frame(maxHeight: .infinity)
+            .background(.thinMaterial)
+            Divider()
+            Group {
+                switch page {
+                case .pad: PadPane(session: pad)
+                case .memory: MemoryPane()
+                case .downloads: DownloadsPane()
+                case .awake: AwakePane(session: awake)
+                }
+            }
+            .padding(22)
+            .frame(minWidth: 530, maxWidth: .infinity, minHeight: 370, maxHeight: .infinity)
+        }
+    }
+}

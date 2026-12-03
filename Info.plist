@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>zh_TW</string>
+    <key>CFBundleDisplayName</key><string>GlimmerCue</string>
+    <key>CFBundleName</key><string>GlimmerCue</string>
+    <key>CFBundleExecutable</key><string>MacHelper</string>
+    <key>CFBundleIdentifier</key><string>local.tofu.MacHelper</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleVersion</key><string>14</string>
+    <key>CFBundleShortVersionString</key><string>2.0</string>
+    <key>LSUIElement</key><true/>
+    <key>CFBundleIconFile</key><string>MacHelper.icns</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.utilities</string>
+    <key>NSLocalNetworkUsageDescription</key><string>讓同一個區域網路中配對的 iPad 顯示歌詞、操作音樂、Discord 麥克風與 OBS。</string>
+    <key>NSAppleEventsUsageDescription</key><string>讀取 Spotify 正在播放的曲目與進度，讓 iPad 同步顯示歌詞，並依照你的操作控制播放。</string>
+    <key>NSDownloadsFolderUsageDescription</key><string>在你按下掃描時讀取檔案名稱與大小，以便找出占空間的檔案。</string>
+</dict>
+</plist>

@@ -1,0 +1,1730 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="same-origin">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#101415">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GlimmerCue">
+<link rel="apple-touch-icon" sizes="180x180" href="/touch-icon.png">
+<link rel="icon" href="/touch-icon.png" type="image/png">
+<title>GlimmerCue 微光台</title>
+<style>
+:root {
+  color-scheme: dark;
+  font: 16px/1.45 -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif;
+  color: #f8faf7;
+  background: #101415;
+  --safe-top: max(12px, env(safe-area-inset-top));
+  --safe-bottom: max(16px, env(safe-area-inset-bottom));
+  --safe-left: max(18px, env(safe-area-inset-left));
+  --safe-right: max(18px, env(safe-area-inset-right));
+  --silk: #bfede0;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { isolation: isolate; position: relative; height: 100vh; height: 100dvh; min-height: 240px; overflow: hidden; }
+body.cinema main, main:fullscreen, main:-webkit-full-screen { width: 100%; height: 100vh; height: 100dvh; }
+.stage { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse at 20% 5%, #293837, transparent 55%), radial-gradient(ellipse at 82% 100%, #282631, transparent 60%), #101415; }
+#ambient { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: fill; filter: blur(36px); opacity: .96; pointer-events: none; z-index: -1; }
+
+#frame { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; padding: calc(var(--safe-top) + 48px) 0 calc(var(--safe-bottom) + 77px); user-select: none; -webkit-user-select: none; }
+#lyrics { max-width: min(85vw, 34em); text-align: center; font-size: clamp(17px, 2.4vw, 24px); font-weight: 500; color: #e0e5e1; text-wrap: balance; }
+#lyrics:not(.over-image)::before { content: ""; display: block; margin: 0 auto 20px; width: 37px; height: 28px;
+  background: linear-gradient(var(--silk), var(--silk)) 1px 50% / 3px 8px,
+    linear-gradient(var(--silk), var(--silk)) 9px 50% / 3px 19px,
+    linear-gradient(var(--silk), var(--silk)) 17px 50% / 3px 27px,
+    linear-gradient(var(--silk), var(--silk)) 25px 50% / 3px 15px,
+    linear-gradient(var(--silk), var(--silk)) 33px 50% / 3px 9px; background-repeat: no-repeat; }
+.sr-only, #lyrics.over-image { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+header { position: absolute; top: var(--safe-top); left: var(--safe-left); right: var(--safe-right); display: flex; align-items: center; justify-content: space-between; gap: 12px; pointer-events: none; }
+#connection { display: inline-flex; align-items: center; gap: 9px; padding: 6px 11px; border-radius: 99px; color: #e1e6e1; background: #121716bd; font-weight: 500; font-size: 13px; }
+#connection::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #b5b8b4; }
+#connection[data-online="true"]::before { background: #a0e4c7; }
+button { -webkit-appearance: none; appearance: none; border: 0; margin: 0; padding: 0; background: transparent; color: #f5f7f3; font: inherit; cursor: pointer; touch-action: manipulation; line-height: 1.25; }
+button svg { display: block; width: 22px; height: 22px; flex: none; }
+button:focus-visible { outline: 3px solid #c7f6e6; outline-offset: 3px; }
+button:disabled { color: #9da5a0; cursor: default; }
+button:active:enabled { transform: scale(.96); }
+#fullscreen { pointer-events: auto; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #131817d9; border: 1px solid #ffffff2b; }
+#fullscreen .collapse, #fullscreen[aria-pressed="true"] .expand { display: none; }
+#fullscreen[aria-pressed="true"] .collapse { display: block; }
+.display-tools { display:flex; gap:6px; align-items:center; }
+#previewNight { display:inline-flex; align-items:center; gap:7px; pointer-events:auto; min-height:46px; padding:0 13px; border-radius:23px; background:#131817d9; border:1px solid #ffffff2b; color:#dbe5e0; font-size:14px; }
+#previewNight svg { width:19px; }
+.night-tools { display:flex; }
+.night-tools #previewNight { border-radius:23px 0 0 23px; }
+#nightOptions { display:grid; place-items:center; min-width:44px; min-height:46px; pointer-events:auto; color:#dbe5e0; background:#131817d9; border:1px solid #ffffff2b; border-left:0; border-radius:0 23px 23px 0; }
+#nightOptions::after { content:""; width:8px; height:8px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); }
+#nightSettings { box-sizing:border-box; width:min(330px,calc(100% - 28px)); padding:22px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
+#nightSettings::backdrop { background:#080c0bb8; }
+#nightSettings h2 { margin:0 0 14px; font-size:20px; }
+#nightSettings label { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-block:10px; }
+#nightSettings select,#nightSettings button { min-height:44px; padding:7px 12px; font:inherit; color:inherit; background:#303b36; border:1px solid #57635c; border-radius:9px; }
+#nightSettings button { display:block; margin:16px 0 0 auto; }
+#nightClock {
+  position:absolute;
+  left:calc(env(safe-area-inset-left, 0px) + clamp(20px, 5vw, 76px));
+  bottom:calc(env(safe-area-inset-bottom, 0px) + clamp(20px, 6vh, 78px));
+  color:#edf2fb;
+  font:450 clamp(44px, 9vmin, 96px)/1 system-ui, sans-serif;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:-.045em;
+  text-shadow:0 2px 12px #090e22;
+  pointer-events:none;
+}
+@media (max-width:660px) {
+  #previewNight { width:44px; padding:0; justify-content:center; }
+  #previewNight span { display:none; }
+  header { flex-wrap:wrap; gap:4px; }
+}
+footer { position: absolute; left: var(--safe-left); right: var(--safe-right); bottom: var(--safe-bottom); display: flex; flex-direction: column; align-items: center; gap: 9px; pointer-events: none; }
+.controls { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; gap: 5px; max-width: 100%; padding: 6px; border: 1px solid #ffffff2f; border-radius: 100px; background: #1b2221f2; box-shadow: 0 6px 24px #05090850; }
+.controls button { min-width: 50px; min-height: 49px; display: inline-flex; justify-content: center; align-items: center; border-radius: 50px; padding: 0 13px; gap: 8px; font-weight: 600; font-size: 14px; white-space: nowrap; }
+#playpause { color: #10211a; background: var(--silk); }
+#playpause:disabled { color: #a2afa8; background: #37433e; }
+#mic { margin-left: 3px; padding-right: 17px; position: relative; }
+#mic::before { content: ""; position: absolute; background: #ffffff33; width: 1px; height: 22px; left: -6px; }
+#mic[data-mic="live"] svg { color: #a5e8c9; }
+#mic .mic-slash { display: none; }
+#mic[data-mic="muted"] .mic-slash { display: block; }
+#feedback { display: grid; justify-items: center; gap: 5px; max-width: min(100%, 34rem); text-align: center; }
+#feedback:empty, #feedback:not(:has(p:not([hidden]))) { display: none; }
+#feedback p { margin: 0; padding: 6px 12px; color: #f6faf7; border: 1px solid #ffffff24; border-radius: 12px; background: #131817f0; font-size: 14px; }
+body.controls-hidden #frame { padding: 0; }
+body.controls-hidden header, body.controls-hidden #feedback, body.controls-hidden .controls > :not(#mic) { visibility: hidden; }
+body.controls-hidden .controls { visibility: hidden; pointer-events: none; }
+body:is(.cinema,.controls-hidden) #mic, main:is(:fullscreen, :-webkit-full-screen) #mic {
+  position: fixed; z-index: 4; right: var(--safe-right); bottom: var(--safe-bottom);
+  min-width: 50px; min-height: 50px; margin: 0; padding: 0 14px; gap: 7px; pointer-events: auto; visibility: visible;
+  background: #1b2221ed; border: 1px solid #ffffff48; box-shadow: 0 3px 14px #0004;
+}
+body:is(.cinema,.controls-hidden) #mic::before, main:is(:fullscreen, :-webkit-full-screen) #mic::before { display: none; }
+@media (max-width: 600px) {
+  body.cinema footer { align-items: flex-start; }
+  body:is(.cinema,.controls-hidden) #micLabel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+[hidden] { display: none !important; }
+@media (max-width: 460px) {
+  :root { --safe-left: max(8px, env(safe-area-inset-left)); --safe-right: max(8px, env(safe-area-inset-right)); }
+  .controls { gap: 3px; padding: 5px; }
+  .controls button { min-width: 46px; min-height: 46px; padding-inline: 10px; gap: 5px; font-size: 13px; }
+  #mic { padding-right: 10px; }
+}
+@media (max-width: 390px) {
+  .transport-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --safe-top: max(6px, env(safe-area-inset-top)); --safe-bottom: max(6px, env(safe-area-inset-bottom)); }
+  #frame { padding-block: 0; padding-inline: calc(var(--safe-left) + 42px) calc(var(--safe-right) + 42px); }
+  footer { left: auto; align-items: flex-end; }
+  .controls { flex-direction: column; gap: 2px; border-radius: 28px; }
+  .controls button { min-width: 44px; min-height: 44px; padding: 0; }
+  .controls button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  #mic { margin: 0; padding: 0; }
+  #mic::before { display: none; }
+  body.cinema footer { bottom: calc(var(--safe-bottom) + 61px); }
+}
+#pairAgain { position:absolute; z-index:5; top:62%; left:50%; transform:translateX(-50%); display:flex; gap:.5rem; align-items:center; width:min(90%,30rem); }
+#pairAgain input { min-width:0; flex:1; font:inherit; color:#fff; background:#192322; border:1px solid #65716d; border-radius:12px; padding:.7rem; }
+#pairAgain button { min-height:44px; padding:0 14px; color:#17241f; background:#d5efdf; border-radius:12px; }
+
+#viewModes { pointer-events:auto; display:inline-flex; align-items:center; gap:2px; padding:3px; border-radius:30px; border:1px solid #ffffff26; background:#151c1bed; }
+#viewModes button { min-height:44px; min-width:54px; padding:0 13px; border-radius:24px; color:#c5cdca; font-size:14px; }
+#viewModes button[aria-pressed="true"] { background:#36453f; color:#e4f6eb; }
+body.controls-hidden #viewModes { visibility:visible; }
+header { z-index:2; }
+#deck { position:absolute; inset:0; display:grid; align-content:safe center; overflow:auto; overscroll-behavior:contain;
+  padding:calc(var(--safe-top) + 70px) max(7vw,var(--safe-left)) calc(var(--safe-bottom) + 95px);
+  background:radial-gradient(ellipse at 10% 4%,#243833 0,transparent 55%),radial-gradient(ellipse at 94% 98%,#322b39 0,transparent 60%),#141817; }
+.deck-content { margin-inline:auto; width:min(100%,780px); }
+.deck-content h1 { margin:0 0 21px; font-weight:650; font-size:clamp(26px,3.7vw,42px); line-height:1.2; letter-spacing:.02em; }
+.deck-tiles { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; }
+.deck-tiles button { --tile:#282f2d; display:flex; flex-direction:column; align-items:flex-start; justify-content:space-between;
+ grid-column:span 2; min-height:132px; gap:18px; padding:19px; background:var(--tile); border:1px solid #ffffff24;
+ box-shadow:0 3px 12px #0002; border-radius:19px; text-align:left; font-weight:600; font-size:18px; }
+.deck-tiles button:disabled { opacity:.58; }
+.deck-tiles svg { width:32px; height:32px; color:var(--ink); }
+#downloads { --tile:#213c34; --ink:#a4eed2; }
+#discord { --tile:#33334c; --ink:#c8c3ff; }
+#obs { --tile:#323537; --ink:#e0e3e4; }
+#volume-down, #volume-up { --tile:#30332f; --ink:#e6e8cd; grid-column:span 3; min-height:92px; flex-direction:row; align-items:center; justify-content:flex-start; }
+#deckEmpty { color:#ccd3ce; }
+.deck-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.deck-content .deck-heading h1 { margin:0; }
+.deck-heading button,#orderEditor button { min-height:44px; padding:0 13px; border-radius:10px; color:#d7ece2;
+ background:#283631; border:1px solid #4a5b52; font:inherit; font-size:15px; }
+#orderList { list-style:none; padding:0; margin:0 0 12px; }
+#orderList li { display:flex; align-items:center; gap:6px; padding:5px 0; border-bottom:1px solid #ffffff20; }
+#orderList span { flex:1; }
+#orderEditor button:disabled { opacity:.4; }
+#orderMessage { margin-inline-start:12px; color:#c3d1c8; font-size:14px; }
+.workspace .deck-heading { margin-bottom:7px; }
+.workspace #deckHome .deck-heading h1 { margin:0; }
+@media (max-width:600px) {
+ #viewModes button { min-width:44px; padding:0 9px; font-size:13px; }
+ #viewModes { gap:0; }
+ header { gap:5px; }
+ #connection { font-size:12px; padding:6px 8px; gap:5px; }
+ #deck { padding-inline:max(14px,var(--safe-left)); }
+ .deck-tiles { gap:8px; }
+ .deck-tiles button { padding:12px; min-height:106px; font-size:15px; }
+ #volume-down, #volume-up { min-height:66px; gap:9px; }
+ .deck-content h1 { margin-bottom:14px; }
+}
+@media (max-height:480px) and (orientation:landscape) {
+ #deck { padding:calc(var(--safe-top) + 58px) max(80px,11vw) 12px max(18px,5vw); }
+ .deck-content h1 { font-size:22px; margin-bottom:9px; }
+ .deck-tiles { gap:7px; }
+ .deck-tiles button, #volume-up, #volume-down { min-height:56px; flex-direction:row; align-items:center; gap:8px; padding:10px; }
+}
+#textSong { position:absolute; inset:calc(var(--safe-top) + 66px) max(7vw,var(--safe-right))
+  calc(var(--safe-bottom) + 82px) max(7vw,var(--safe-left)); display:flex; flex-direction:column; gap:clamp(12px,3vh,30px);
+  width:auto; max-width:64rem; margin-inline:auto; }
+#textSong h1 { margin:0; font-size:clamp(19px,2.7vw,31px); line-height:1.22; letter-spacing:-.025em; overflow-wrap:anywhere; }
+#songArtist { margin:5px 0 0; color:var(--silk); font-size:clamp(14px,1.8vw,20px); }
+#songLines { display:flex; flex:1; min-height:0; flex-direction:column; justify-content:safe center;
+  gap:clamp(12px,3vh,31px); overflow:auto; overscroll-behavior:contain; }
+#songLines p { margin:0; text-wrap:pretty; overflow-wrap:anywhere; white-space:pre-line; }
+#songCurrent { font-size:calc(clamp(28px,4.9vw,68px) * var(--lyric-scale,1)); font-weight:700; line-height:1.24; letter-spacing:-.025em; color:#eefff6;
+  border-inline-start:3px solid #8bddba; padding-inline-start:.36em; }
+#songPrev, #songNext, #songTranslation { font-size:calc(clamp(18px,2.9vw,38px) * var(--lyric-scale,1)); font-weight:450; line-height:1.25; color:#a3b1ab; }
+#songPrev, #songNext { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; flex-shrink:0; }
+#songPlainTools { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+#songPlainLabel { margin-inline-end:auto; color:#b2c3bb; font-size:13px; }
+#songPlainTools button { border:1px solid #4e655a; background:#22322a; color:#dcf3e4; border-radius:8px;
+  padding:5px 9px; min-height:36px; font:inherit; font-size:14px; }
+#songPlainTools button:disabled { opacity:.45; }
+#songManualLine { flex:1; min-height:0; margin:0; overflow:auto; align-content:safe center;
+  font-size:calc(clamp(28px,4.9vw,68px) * var(--lyric-scale,1)); font-weight:650; line-height:1.3; overflow-wrap:anywhere; color:#edfff4; }
+#songPlain { flex:1; min-height:0; overflow:auto; overscroll-behavior:contain; margin:0; padding:4px 8px 24px 0;
+  font-size:calc(clamp(20px,3vw,38px) * var(--lyric-scale,1)); font-weight:400; color:#c0cdc6; line-height:1.65; white-space:pre-wrap; overflow-wrap:anywhere; }
+#songNotice { margin:auto 0; color:#c6d2cb; font-size:clamp(19px,2.3vw,28px); }
+#songTimeline { display:flex; align-items:center; flex:none; gap:12px; color:#c5d4cb; font:500 13px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums; }
+.song-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.song-heading > div { min-width:0; }
+#lyricSize,.lyric-jump { flex:none; min-height:44px; color:#cde4d9; background:#23342c; border:1px solid #476053;
+  border-radius:9px; padding-inline:8px; font:500 14px/1 system-ui,sans-serif; }
+.lyric-jump:disabled { opacity:.45; }
+#songTimeline:has(.lyric-jump:not([hidden])) { gap:6px; }
+#songTimeline span { min-width:4ch; text-align:center; }
+body.controls-hidden #songTimeline { display:none; }
+#seek { flex:1; min-width:44px; height:44px; margin:0; accent-color:var(--silk); cursor:pointer; }
+@media (max-height:480px) and (orientation:landscape) {
+ #textSong { inset:calc(var(--safe-top) + 42px) calc(var(--safe-right) + 52px) 12px var(--safe-left); gap:5px; }
+ #songLines { gap:4px; }
+ #songPrev, #songNext { font-size:calc(17px * var(--lyric-scale,1)); }
+ #songCurrent { font-size:calc(clamp(23px,4.6vh,38px) * var(--lyric-scale,1)); }
+}
+#pet, #pet-pat { --tile:#39332e; --ink:#edd3b4; grid-column:span 3; min-height:58px;
+  flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; }
+#detailHead { display:flex; align-items:center; gap:16px; margin-bottom:12px; }
+#detailHead h1 { margin:0; }
+#detailBack, #detailBody button { padding:10px 16px; min-height:46px; border:1px solid #ffffff29; border-radius:13px; background:#29332f; }
+#detailBack { font-size:15px; color:var(--silk); }
+#detailStatus { color:#becac2; margin:0 0 16px; }
+.detail-buttons { display:flex; flex-wrap:wrap; gap:9px; }
+#detailBody h2 { font-size:18px; margin:20px 0 8px; }
+#detailBody button[aria-pressed="true"] { background:#294a3b; border-color:#addec1; }
+#detailBody button:disabled { opacity:.63; }
+body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:ui-monospace,"SFMono-Regular",Menlo,monospace; }
+.obs-mode main > header, .obs-mode footer > .controls { display:none; }
+.obs-mode #deck { display:block; padding:0; background:#111417; }
+.obs-mode #appDetail { width:min(100%,1340px); padding:var(--safe-top) max(26px,3.6vw,var(--safe-left)) var(--safe-bottom); }
+.obs-mode #detailHead { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:13px; align-items:center;
+  min-height:67px; border-bottom:1px solid var(--console-line); margin:0 0 clamp(14px,2.7vh,27px); }
+.obs-mode #detailHead h1 { font-size:clamp(20px,2.5vw,31px); font-weight:700; letter-spacing:-.035em; line-height:1.15; }
+.obs-mode #detailBack, #obsFull { display:grid; place-items:center; min-height:44px; min-width:44px; padding:0; border:1px solid #394049; border-radius:10px; background:#242a30; color:#edf1f5; }
+.obs-mode #detailBack .back-label { display:none; }
+.obs-mode #detailBack .back-arrow { font:29px/1 system-ui; padding-bottom:4px; }
+#obsLink { display:inline-flex; align-items:center; gap:8px; color:var(--console-muted); font-size:13px; font-weight:600; line-height:1.2; white-space:nowrap; }
+#obsLink::before,.record-state::before { content:""; width:7px; height:7px; background:#9da8b1; border-radius:50%; flex:none; }
+#obsLink[data-ready="true"]::before { background:#89dbb4; }
+.obs-mode #detailStatus { font-size:14px; color:#e3cc9b; margin:-5px 0 14px; }
+.obs-mode #detailStatus:empty { display:none; }
+#obsLaunch { min-height:44px; padding:7px 17px; margin:0 0 14px; border:1px solid #56616b; border-radius:9px; background:#29323a; }
+.obs-mode footer { z-index:3; }
+.obs-transport,.obs-bank { background:#1c2126; border:1px solid var(--console-line); border-radius:16px; overflow:hidden; }
+.obs-transport { display:grid; grid-template-columns:1.1fr 1fr; align-items:stretch; margin-bottom:clamp(14px,2.5vh,23px); }
+.obs-clock-block,.obs-command-block { padding:clamp(18px,3vh,31px) clamp(20px,3vw,40px); }
+.obs-clock-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:2px 7px; }
+#detailBody #obsShowRecording { min-height:44px; padding:3px 7px; border:0; background:transparent; color:#b5d8c8; font-size:13px; }
+.obs-clock-block { background:linear-gradient(110deg,#262d34,#20262c); }
+.obs-clock-label,.obs-stat { color:var(--console-muted); font-size:14px; font-weight:550; }
+#obsClock { display:block; font:550 clamp(42px,6.7vw,83px)/1.18 var(--console-mono); font-variant-numeric:tabular-nums; letter-spacing:-.07em; color:#f5f6f8; }
+.obs-meta { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-top:10px; }
+.record-state { display:inline-flex; align-items:center; gap:8px; color:#ced6de; font-size:14px; line-height:1.2; font-weight:650; }
+.record-state[data-record="recording"] { color:#ffaaa7; }
+.record-state[data-record="recording"]::before { background:#ff6d67; }
+.record-state[data-record="paused"] { color:#f5ca86; }
+.record-state[data-record="paused"]::before { background:#f4c063; }
+.obs-stat { border-inline-start:1px solid #4a525b; padding-inline-start:16px; font:500 14px var(--console-mono); }
+.obs-command-block { display:flex; flex-direction:column; justify-content:center; align-items:stretch; gap:10px; border-left:1px solid var(--console-line); }
+#detailBody .obs-record-button,#detailBody .obs-pause-button { display:flex; justify-content:center; align-items:center; gap:10px; min-height:54px; border-radius:10px; font-size:18px; font-weight:680; }
+#detailBody .obs-record-button { background:#f36d68; border-color:#fa837f; color:#24100f; }
+#detailBody .obs-pause-button { background:#30373e; color:#eff1f4; border-color:#414951; }
+.obs-record-button::before,.obs-pause-button::before { content:""; width:13px; height:13px; background:currentColor; border-radius:50%; flex:none; }
+.obs-record-button[data-action="obs-record-stop"]::before { border-radius:3px; }
+.obs-pause-button::before { width:5px; border-radius:1px; box-shadow:7px 0 currentColor; margin-right:7px; }
+.obs-pause-button[data-action="obs-record-resume"]::before { width:0; height:0; background:none; border:7px solid transparent; border-right:0; border-left:11px solid; border-radius:0; box-shadow:none; margin-right:0; }
+#detailBody .obs-record-button:disabled,#detailBody .obs-pause-button:disabled { opacity:.55; }
+.obs-banks { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr); gap:clamp(14px,2vw,24px); }
+.obs-bank { display:flex; flex-direction:column; min-width:0; }
+.obs-bank-head { min-height:66px; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 18px; border-bottom:1px solid var(--console-line); }
+#detailBody .obs-bank-head h2 { margin:0; letter-spacing:-.01em; font-size:19px; font-weight:650; }
+.obs-count { color:var(--console-muted); font-size:13px; }
+.obs-list { overflow:auto; overscroll-behavior:contain; min-height:120px; max-height:max(166px,calc(100dvh - 385px)); padding:8px; }
+.obs-empty { padding:18px 10px; color:var(--console-muted); font-size:14px; margin:0; }
+#detailBody .obs-scene { display:grid; grid-template-columns:auto minmax(0,1fr) auto; width:100%; align-items:center; gap:13px;
+  text-align:left; min-height:49px; margin:3px 0; padding:9px 12px; border:1px solid transparent; border-radius:8px; background:transparent; color:#edf0f3; }
+#detailBody .obs-scene[aria-pressed="true"] { border-color:#5b8273; background:#263b33; opacity:1; color:#d7f5e5; }
+.scene-indicator { height:12px; width:16px; border:1.5px solid #a4b2bc; border-radius:3px; }
+[aria-pressed="true"] > .scene-indicator { border-color:#a3dfbc; background:#76b78f; }
+.scene-current { color:#a9e9c3; font-size:12px; font-weight:650; }
+.obs-source { display:grid; grid-template-columns:minmax(0,1fr) auto auto; align-items:center; gap:12px; min-height:54px; padding:4px 8px; }
+.obs-source + .obs-source { border-top:1px solid #30363c; }
+.source-name,.scene-name { min-width:0; overflow-wrap:anywhere; font-weight:550; }
+.source-db { color:#bec8d2; font:500 13px var(--console-mono); white-space:nowrap; }
+#detailBody .source-mute { border:1px solid #46515c; background:#2d353d; border-radius:8px; color:#e1e7ed; min-width:71px; min-height:44px; padding:7px 10px; font-size:14px; }
+#detailBody .source-mute[aria-pressed="true"] { border-color:#866060; color:#ffc4c0; background:#473131; }
+.obs-mode #detailBody button:focus-visible,.obs-mode #detailBack:focus-visible,#obsFull:focus-visible { outline-offset:-3px; }
+@media (max-width:650px) {
+  .obs-mode #appDetail { padding-inline:max(13px,var(--safe-left)); }
+  .obs-mode #detailHead { gap:7px; min-height:60px; }
+  .obs-banks,.obs-transport { grid-template-columns:1fr; }
+  .obs-command-block { border-left:0; border-top:1px solid var(--console-line); display:grid; grid-template-columns:1.25fr 1fr; padding:12px; }
+  .obs-clock-block { padding:16px 20px; }
+  .obs-list { max-height:320px; }
+  .obs-bank-head { min-height:50px; }
+  #obsLink { font-size:12px; gap:4px; }
+}
+@media (prefers-reduced-motion:reduce) { .obs-mode button:active:enabled { transform:none; } }
+.meter-axis { display:flex; align-items:center; justify-content:space-between; margin:11px 21px 2px; gap:2px;
+  padding-left:22px; position:relative; color:#aeb8c3; font:10px/1.3 var(--console-mono); }
+.meter-axis span:first-child { position:absolute; left:-3px; font-size:8px; letter-spacing:-.06em; }
+.obs-source { padding:7px 10px 10px; gap:3px 10px; }
+.meter-cells { grid-column:1 / -1; display:grid; gap:3px; padding:1px 0; }
+.channel-meter { display:grid; grid-template-columns:20px minmax(0,1fr); align-items:center; gap:3px; }
+.channel-name { color:#aeb7c1; font:10px var(--console-mono); text-align:center; }
+.meter-track { height:7px; position:relative; overflow:hidden; border-radius:2px; background:#30383e; }
+.meter-fill,.meter-peak { position:absolute; inset:0; }
+.meter-fill { background:linear-gradient(90deg,#59ae88 0%,#99d993 67%,#e0cb71 82%,#f28d67 95%,#f56a69 100%); clip-path:inset(0 var(--empty,100%) 0 0); }
+.meter-track::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(8.333% - 1px),#10141899 calc(8.333% - 1px) 8.333%); }
+.meter-peak { z-index:1; left:var(--peak,0%); width:2px; background:#f8f0c9; }
+.meter-pending { color:#98a4af; font-size:12px; }
+#workspaceTitle,#discord-deafen,.next-label { display:none; }
+.workspace main { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);
+  grid-template-rows:auto minmax(182px,.68fr) minmax(150px,1.12fr) auto; align-content:stretch; gap:12px 14px;
+  padding:var(--safe-top) max(18px,2.2vw,var(--safe-left)) var(--safe-bottom); background:#101418; }
+.workspace main > header { grid-area:1/1/2/3; position:static; display:flex; justify-content:flex-start; gap:12px; min-width:0; }
+.workspace #workspaceTitle { display:block; margin-right:auto; font-size:clamp(19px,2.2vw,28px); font-weight:700; letter-spacing:-.035em; }
+.workspace #viewModes { order:1; }
+.workspace .display-tools { order:2; }
+.workspace #deck,.workspace #appDetail,.workspace #detailBody,.workspace .obs-banks { display:contents; }
+.workspace .stage,.workspace #deckHome { grid-area:2/1; position:relative; inset:auto; min-height:0; min-width:0;
+  width:100%; margin:0; border:1px solid #35463f; border-radius:15px; overflow:hidden; }
+.workspace .stage { background:radial-gradient(ellipse at 9% 9%,#304b40 0%,transparent 68%),#1b2a25; }
+.workspace #frame { padding:0; }
+.workspace #lyrics { font-size:16px; }
+.workspace #textSong { inset:clamp(12px,2vh,21px) clamp(14px,2.1vw,25px); gap:9px; }
+.workspace #songTitle { font-size:clamp(15px,1.7vw,22px); }
+.workspace #songArtist { margin:2px 0 0; font-size:13px; }
+.workspace #songLines { gap:6px; }
+.workspace #songPrev,.workspace #songNext,.workspace #songTranslation { font-size:calc(clamp(14px,1.7vw,21px) * var(--lyric-scale,1)); }
+.workspace #songCurrent { font-size:calc(clamp(22px,2.85vw,38px) * var(--lyric-scale,1)); }
+.workspace #songManualLine { font-size:calc(clamp(22px,2.85vw,38px) * var(--lyric-scale,1)); }
+.workspace #songPlain { padding-bottom:6px; font-size:calc(clamp(16px,2vw,26px) * var(--lyric-scale,1)); line-height:1.4; }
+.workspace #songNotice { font-size:16px; }
+.workspace #deckHome { background:#20282a; padding:12px 15px; overflow:auto; }
+.workspace #deckHome h1 { font-size:17px; margin:0 0 7px; }
+.workspace .deck-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+.workspace .deck-tiles button { grid-column:auto; min-height:44px; padding:6px 8px; display:flex; flex-direction:row; align-items:center;
+  justify-content:flex-start; gap:5px; border-radius:8px; font-size:12px; line-height:1.15; }
+.workspace .deck-tiles svg { width:18px; height:18px; }
+.workspace .obs-transport { grid-area:2/2; margin:0; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); grid-template-rows:auto auto 1fr; }
+.workspace #detailHead { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; min-height:49px; gap:5px; margin:0; padding:6px 15px; }
+.workspace #detailTitle { font-size:19px; }
+.workspace #detailBack,.workspace #obsFull { display:none; }
+.workspace #detailInfo { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:0 14px; }
+.workspace #detailInfo:has(#detailStatus:empty):has(#obsLaunch[hidden]) { display:none; }
+.workspace #detailStatus { margin:4px 0; font-size:13px; }
+.workspace #obsLaunch { margin:2px 0; padding:4px 8px; font-size:13px; }
+.workspace .obs-clock-block,.workspace .obs-command-block { grid-row:3; padding:clamp(10px,1.8vh,18px) clamp(9px,1.35vw,20px); }
+.workspace .obs-clock-block { display:flex; flex-direction:column; justify-content:center; }
+.workspace #obsClock { font-size:clamp(30px,3.8vw,54px); }
+.workspace .obs-meta { gap:7px; margin-top:6px; }
+.workspace .obs-stat { font-size:12px; padding-inline-start:7px; }
+.workspace #detailBody .obs-record-button,.workspace #detailBody .obs-pause-button { min-height:44px; font-size:15px; }
+.workspace .obs-bank { min-height:0; }
+.workspace .obs-bank:first-child { grid-area:3/1; }
+.workspace .obs-bank:last-child { grid-area:3/2; }
+.workspace .obs-bank-head { min-height:48px; padding:7px 14px; }
+.workspace .obs-list { min-height:0; max-height:none; flex:1; }
+.workspace .obs-source { padding-block:4px 7px; }
+.workspace footer { grid-area:4/1/5/3; position:relative; inset:auto; align-items:center; }
+.workspace footer > .controls { display:inline-flex; flex-direction:row; gap:3px; padding:4px; }
+.workspace footer #mic { position:relative; inset:auto; margin:0 0 0 3px; box-shadow:none; border:0; background:none; }
+.workspace #discord-deafen,.workspace .next-label { display:inline-flex; }
+.workspace .controls button { min-height:44px; min-width:44px; padding:0 13px; }
+.workspace #discord-deafen[aria-pressed="true"] { color:#f7b8b5; }
+.workspace #feedback { position:absolute; bottom:calc(100% + 5px); }
+@media (max-width:700px), (max-height:455px) {
+  .workspace main { grid-template-columns:minmax(0,1fr); grid-template-rows:auto auto auto auto auto auto;
+    height:100vh; height:100dvh; overflow:auto; align-content:start; gap:9px; padding-inline:max(10px,var(--safe-left)); }
+  .workspace main > header { grid-area:1/1; flex-wrap:wrap; gap:4px 8px; }
+  .workspace #workspaceTitle { font-size:19px; }
+  .workspace .display-tools { order:0; }
+  .workspace #fullscreen { width:44px; height:44px; }
+  .workspace #viewModes { order:2; }
+  .workspace .stage,.workspace #deckHome { grid-area:2/1; min-height:205px; }
+  .workspace .obs-transport { grid-area:3/1; min-height:155px; }
+  .workspace .obs-command-block { display:flex; border-left:1px solid var(--console-line); border-top:0; }
+  .workspace .obs-bank:first-child { grid-area:4/1; }
+  .workspace .obs-bank:last-child { grid-area:5/1; }
+  .workspace .obs-list { max-height:280px; }
+  .workspace footer { grid-area:6/1; position:sticky; bottom:0; z-index:3; align-items:center; padding-block:4px; background:#101418e8; }
+  .workspace .controls button { padding-inline:8px; font-size:12px; gap:3px; }
+  .workspace .controls button svg { width:18px; }
+}
+</style>
+</head>
+<body>
+<main aria-label="Mac 控制台">
+<figure class="stage" aria-label="歌詞畫面">
+  <canvas id="ambient" width="80" height="48" aria-hidden="true" hidden></canvas>
+  <canvas id="frame" width="1" height="1" role="img" aria-label="Mac 上的歌詞畫面" hidden></canvas>
+  <div id="textSong" hidden>
+    <div class="song-heading"><div><h1 id="songTitle"></h1><p id="songArtist"></p></div>
+      <select id="lyricSize" aria-label="歌詞字級"><option value="0.85">字級・小</option><option value="1" selected>字級・標準</option><option value="1.25">字級・大</option><option value="1.5">字級・特大</option></select></div>
+    <div id="songLines" hidden><p id="songPrev"></p><p id="songCurrent" aria-current="true"></p><p id="songTranslation" hidden></p><p id="songNext"></p></div>
+    <p id="songManualLine" aria-live="polite" hidden></p>
+    <div id="songPlain" aria-label="完整歌詞" tabindex="0" hidden></div>
+    <div id="songPlainTools" hidden>
+      <span id="songPlainLabel"></span>
+      <button type="button" id="plainPrev">上一句</button><button type="button" id="plainNext">下一句</button>
+      <button type="button" id="plainToggle" aria-pressed="false">全文</button>
+    </div>
+    <p id="songNotice" role="status" hidden></p>
+    <div id="songTimeline" hidden><button type="button" class="lyric-jump" id="jumpPrev" hidden disabled>上一句</button><span id="elapsed"></span><input id="seek" type="range" min="0" max="1" value="0" step="1" aria-label="Spotify 播放進度" disabled><span id="duration"></span><button type="button" class="lyric-jump" id="jumpNext" hidden disabled>下一句</button></div>
+  </div>
+  <figcaption id="lyrics">正在連接 Mac…</figcaption>
+</figure>
+<section id="deck" aria-labelledby="deckTitle" hidden>
+ <div class="deck-content" id="deckHome"><div class="deck-heading"><h1 id="deckTitle">Mac 快捷操作</h1>
+  <button type="button" id="editOrder" aria-expanded="false" aria-controls="orderEditor" hidden>調整順序</button></div>
+ <div id="orderEditor" hidden><ol id="orderList" aria-label="快捷鍵順序"></ol>
+  <button type="button" id="resetOrder">還原預設順序</button><span id="orderMessage" role="status"></span></div>
+ <div class="deck-tiles" id="deckTiles">
+<button type="button" id="downloads" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6m-2.5-2.5L12 16l2.5-2.5"/></svg><span>下載項目</span></button>
+<button type="button" id="discord" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v11H11l-4 3v-3H4z"/><circle cx="9" cy="11" r=".8"/><circle cx="15" cy="11" r=".8"/></svg><span>Discord</span></button>
+<button type="button" id="obs" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="14" height="14" rx="3"/><path d="m16 10 6-3v10l-6-3"/><circle cx="8.5" cy="12" r="2.5"/></svg><span id="obsTileLabel">開啟 OBS</span></button>
+<button type="button" id="volume-down" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zm13 3h6"/></svg><span>調低音量</span></button>
+<button type="button" id="volume-up" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9h4l5-4v14l-5-4H2zm13 3h7m-3.5-3.5v7"/></svg><span>調高音量</span></button>
+<button type="button" id="pet" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 11V4l5 3a12 12 0 0 1 6 0l5-3v7c2 7-2 10-8 10s-10-3-8-10z"/><path d="M8 12h1m6 0h1m-5 3 1 1 1-1"/></svg><span id="petName">桌面小貓</span></button>
+<button type="button" id="pet-pat" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/></svg><span>摸摸小貓</span></button>
+</div><p id="deckEmpty" hidden>目前沒有可用的快捷操作。</p></div>
+ <div class="deck-content" id="appDetail" hidden>
+  <div id="detailHead"><button type="button" id="detailBack" aria-label="返回控制台"><span class="back-arrow" aria-hidden="true">‹</span><span class="back-label"> 返回</span></button><h1 id="detailTitle"></h1><span id="obsLink" role="status" hidden></span><button type="button" id="obsFull" aria-label="全螢幕" title="全螢幕" hidden>⛶</button></div>
+  <div id="detailInfo"><p id="detailStatus" role="status"></p><button type="button" id="obsLaunch" hidden disabled>在 Mac 開啟 OBS</button></div><div id="detailBody"></div>
+ </div>
+</section>
+<template id="obsLayout">
+ <section class="obs-transport" aria-label="錄影控制">
+  <div class="obs-clock-block">
+   <div class="obs-clock-head"><span class="obs-clock-label">錄影時間</span><button type="button" id="obsShowRecording" title="在 Mac 的 Finder 顯示錄影檔或資料夾" hidden disabled>顯示錄影檔</button></div><span id="obsClock">--:--:--</span>
+   <div class="obs-meta"><span id="obsRecordState" class="record-state">讀取中</span><span id="obsFps" class="obs-stat">— FPS</span></div>
+  </div>
+  <div class="obs-command-block">
+   <button id="obsRecord" class="obs-record-button" type="button" disabled>開始錄影</button>
+   <button id="obsPause" class="obs-pause-button" type="button" disabled>暫停錄影</button>
+  </div>
+ </section>
+ <div class="obs-banks">
+  <section class="obs-bank" aria-labelledby="obsScenesTitle">
+   <div class="obs-bank-head"><h2 id="obsScenesTitle">場景</h2><span class="obs-count" id="obsSceneCount"></span></div>
+   <div class="obs-list" id="obsScenes"></div>
+  </section>
+  <section class="obs-bank" aria-labelledby="obsAudioTitle">
+   <div class="obs-bank-head"><h2 id="obsAudioTitle">音訊混音器</h2><span class="obs-count" id="obsAudioCount"></span></div>
+   <div class="meter-axis" aria-label="音訊電平刻度 dBFS"><span>dBFS</span><span>−60</span><span>−48</span><span>−36</span><span>−24</span><span>−12</span><span>0</span></div>
+   <div class="obs-list" id="obsAudio"></div>
+  </section>
+ </div>
+</template>
+<header>
+  <strong id="workspaceTitle">GlimmerCue</strong><span id="connection" role="status">連線中</span>
+  <div id="viewModes" role="group" aria-label="顯示模式">
+   <button type="button" data-mode="auto" aria-pressed="true">自動</button>
+   <button type="button" data-mode="lyrics" aria-pressed="false">歌詞</button>
+   <button type="button" data-mode="obs" aria-pressed="false" hidden>OBS</button><button type="button" data-mode="deck" aria-pressed="false">快捷</button>
+  </div>
+  <div class="display-tools">
+  <div class="night-tools">
+  <button type="button" id="previewNight" aria-label="預覽休眠" title="預覽休眠"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.3 14.8A8.7 8.7 0 0 1 9.2 3.7a8.8 8.8 0 1 0 11.1 11.1Z"/></svg><span>預覽休眠</span></button>
+  <button type="button" id="nightOptions" aria-label="夜景設定" aria-haspopup="dialog" aria-controls="nightSettings" title="夜景設定"></button>
+  </div>
+  <button type="button" id="fullscreen" aria-pressed="false" title="全螢幕">
+    <svg class="expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
+    <svg class="collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4V4m12 4h-4V4M4 16h4v4m12-4h-4v4"/></svg>
+    <span id="fullscreenLabel" class="sr-only">全螢幕</span>
+  </button>
+  </div>
+</header>
+<dialog id="nightSettings" aria-labelledby="nightSettingsTitle">
+  <form method="dialog">
+    <h2 id="nightSettingsTitle">夜景設定</h2>
+    <label>閒置多久進入夜景
+      <select id="nightDelay"><option value="1">1 分鐘</option><option value="2" selected>2 分鐘</option><option value="5">5 分鐘</option><option value="10">10 分鐘</option><option value="0">關閉</option></select>
+    </label>
+    <label>夜景畫面
+      <select id="nightMotion"><option value="animated">跟隨系統動態設定</option><option value="still">靜態省電</option></select>
+    </label>
+    <button>完成</button>
+  </form>
+</dialog>
+<footer>
+  <div id="feedback">
+    <p id="message" role="status" hidden></p>
+    <p id="fullscreenHint" role="status" hidden>若要隱藏 Safari 工具列，請點「分享」→「加入主畫面」，再從主畫面開啟。</p>
+  </div>
+  <div class="controls" role="group" aria-label="播放與 Discord 控制">
+    <button type="button" id="previous" aria-label="上一首" title="上一首" disabled><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.6 5.3a.8.8 0 0 0-1.25-.66l-9.1 6.67a.85.85 0 0 0 0 1.38l9.1 6.67a.8.8 0 0 0 1.25-.66zM4.2 5H7v14H4.2z"/></svg></button>
+    <button type="button" id="playpause" disabled title="播放／暫停">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M2.2 5.7a.8.8 0 0 1 1.25-.67l8.55 6.3a.85.85 0 0 1 0 1.34l-8.55 6.3a.8.8 0 0 1-1.25-.67zM14.8 5.4h2.4v13.2h-2.4zM19.5 5.4h2.4v13.2h-2.4z"/></svg>
+      <span id="playLabel" class="transport-label">播放／暫停</span>
+    </button>
+    <button type="button" id="next" disabled title="下一首">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4.4 5.3a.8.8 0 0 1 1.25-.66l9.1 6.67a.85.85 0 0 1 0 1.38l-9.1 6.67a.8.8 0 0 1-1.25-.66zM17 5h2.8v14H17z"/></svg>
+      <span class="next-label">下一首</span>
+    </button>
+    <button type="button" id="mic" disabled title="Discord 麥克風">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.6" rx="3"/><path d="M5.8 10.7v1a6.2 6.2 0 0 0 12.4 0v-1M12 18v3m-2.5 0h5"/><path class="mic-slash" d="m3 3 18 18"/></svg>
+      <span id="micLabel">麥克風狀態未知</span>
+    </button>
+    <button type="button" id="discord-deafen" disabled title="Discord 耳機">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2M4 13h3v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 1-2zm16 0h-3v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-1-2z"/><path id="deafenSlash" d="m3 3 18 18" hidden/></svg>
+      <span id="deafenLabel">Discord 耳機</span>
+    </button>
+  </div>
+</footer>
+<form id="pairAgain" hidden><input id="pairLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mac 的 iPad 配對連結" placeholder="貼上 Mac 的 iPad 配對連結"><button type="submit">配對</button></form>
+</main>
+<script src="/night-street.js"></script>
+<script>
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const frame = el('frame'), ambient = el('ambient'), lyrics = el('lyrics'), badge = el('connection');
+  const microphone = el('mic'), feedback = el('message'), fullscreen = el('fullscreen');
+  const stage = document.querySelector('.stage'), player = document.querySelector('main');
+  const deckActions = ['downloads','discord','obs','volume-down','volume-up','pet','pet-pat'];
+  const orderKey = 'macHelperShortcutOrder';
+  let shortcutOrder = readShortcutOrder(), editingOrder = false, orderListSignature = '';
+  function readShortcutOrder() {
+    let saved;
+    try { saved=JSON.parse(localStorage.getItem(orderKey)); } catch {}
+    const known=Array.isArray(saved)?saved.filter(id=>deckActions.includes(id)):[];
+    return [...new Set([...known,...deckActions])];
+  }
+  function applyShortcutOrder() {
+    const tiles=el('deckTiles');
+    if (shortcutOrder.every((id,index)=>tiles.children[index]?.id===id)) return;
+    for (const id of shortcutOrder) tiles.append(el(id));
+  }
+  function saveShortcutOrder(message) {
+    applyShortcutOrder();
+    try {
+      if (shortcutOrder.every((id,index)=>id===deckActions[index])) localStorage.removeItem(orderKey);
+      else localStorage.setItem(orderKey,JSON.stringify(shortcutOrder));
+    } catch { message='瀏覽器無法保存，此順序僅在本頁有效。'; }
+    write(el('orderMessage'),message);
+    updateOrderEditor();
+  }
+  function updateOrderEditor() {
+    const available=shortcutOrder.filter(id=>!el(id).hidden);
+    const canEdit=!!token && mode==='deck' && !el('deckHome').hidden && available.length>1;
+    editingOrder=editingOrder && canEdit;
+    visible(el('editOrder'),canEdit); visible(el('orderEditor'),editingOrder); visible(el('deckTiles'),!editingOrder);
+    write(el('editOrder'),editingOrder?'完成':'調整順序');
+    el('editOrder').setAttribute('aria-expanded',String(editingOrder));
+    if (!editingOrder) { orderListSignature=''; return; }
+    const labels=available.map(id=>el(id).querySelector('span').textContent);
+    const signature=JSON.stringify([available,labels]);
+    if (signature===orderListSignature) return;
+    orderListSignature=signature;
+    const list=el('orderList');
+    list.replaceChildren();
+    available.forEach((id,index)=>{
+      const row=document.createElement('li'), label=document.createElement('span');
+      label.textContent=labels[index]; row.append(label);
+      for (const [direction,caption,disabled] of [[-1,'上移',index===0],[1,'下移',index===available.length-1]]) {
+        const button=document.createElement('button');
+        button.type='button'; button.textContent=caption; button.disabled=disabled;
+        button.dataset.shortcut=id; button.dataset.direction=String(direction);
+        button.setAttribute('aria-label',caption+labels[index]); row.append(button);
+      }
+      list.append(row);
+    });
+  }
+  el('editOrder').addEventListener('click',()=>{
+    editingOrder=!editingOrder;
+    write(el('orderMessage'),'');
+    updateOrderEditor();
+  });
+  el('orderList').addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if (!editingOrder || !button || button.disabled) return;
+    const available=shortcutOrder.filter(id=>!el(id).hidden);
+    const id=button.dataset.shortcut, position=available.indexOf(id), next=position+Number(button.dataset.direction);
+    if (position<0 || next<0 || next>=available.length) return;
+    const a=shortcutOrder.indexOf(id), b=shortcutOrder.indexOf(available[next]);
+    [shortcutOrder[a],shortcutOrder[b]]=[shortcutOrder[b],shortcutOrder[a]];
+    saveShortcutOrder(el(id).querySelector('span').textContent+'已移至第 '+(next+1)+' 位。');
+    const row=el('orderList').children[next];
+    (row.querySelector('button[data-direction="'+button.dataset.direction+'"]:enabled') || row.querySelector('button:enabled'))?.focus();
+  });
+  el('resetOrder').addEventListener('click',()=>{
+    shortcutOrder=[...deckActions]; saveShortcutOrder('已還原預設順序。');
+  });
+  window.addEventListener('storage',event=>{
+    if (event.key!==orderKey && event.key!==null) return;
+    shortcutOrder=readShortcutOrder(); applyShortcutOrder(); updateOrderEditor();
+  });
+  window.addEventListener('pad-idle',event=>{
+    if (event.detail===true && editingOrder) { editingOrder=false; updateOrderEditor(); }
+  });
+  applyShortcutOrder();
+  const actions = ['previous','playpause', 'next', 'mic', 'discord-deafen', ...deckActions];
+  const actionDone = {downloads:'已開啟下載項目。',discord:'已開啟 Discord。','volume-down':'已調低音量。','volume-up':'已調高音量。','pet-pat':'已摸摸桌面小貓。'};
+  const modes = [...document.querySelectorAll('#viewModes button')];
+  const cooldownKey = 'macHelperCooldown';
+  let mode = 'auto', showingDeck = false, lyricsVisible=true, cooldownUntil = 0;
+  let obsLaunchUntil = 0, navigationVersion = 0;
+  let activeDetail = '', detailData = null, detailStamp = 0, detailController = null, detailTimer, detailEpoch = 0, detailAsleep = false;
+  try {
+    const saved = Number(sessionStorage.getItem(cooldownKey));
+    if (Number.isFinite(saved) && saved > Date.now()) cooldownUntil = saved;
+  } catch {}
+  function positionDetailHead(workspace) {
+    const home=el('appDetail'),head=el('detailHead'),info=el('detailInfo');
+    const card=workspace && el('detailBody').querySelector('.obs-transport');
+    if (card && head.parentElement!==card) card.prepend(head,info);
+    else if (!card && head.parentElement!==home) home.prepend(head,info);
+  }
+  function updateView() {
+    const paired=!!token, obsRunning=state?.obsRunning===true;
+    if (mode==='obs' && state?.obsRunning===false) mode='auto';
+    if (obsRunning) obsLaunchUntil=0;
+    const workspace=paired && mode==='auto' && obsRunning;
+    const shortcuts=paired && mode==='auto' && ['paused','stopped'].includes(state?.playback);
+    const deck=paired && (workspace || shortcuts || mode==='deck' || mode==='obs');
+    const showLyrics=!deck || (workspace && !shortcuts);
+    const nextDetail=paired && (workspace || mode==='obs') ? 'obs' : paired && mode==='deck' && activeDetail==='discord' ? 'discord' : '';
+    const advertised=Array.isArray(state?.deckActions)?state.deckActions:[];
+    document.body.classList.toggle('workspace',workspace);
+    showingDeck=deck;
+    if (nextDetail!==activeDetail) setDetail(nextDetail);
+    positionDetailHead(workspace);
+    visible(el('deck'),deck);visible(stage,showLyrics);
+    visible(el('appDetail'),!!activeDetail);
+    visible(el('deckHome'),shortcuts || (mode==='deck' && !activeDetail));
+    if (showLyrics!==lyricsVisible) {
+      lyricsVisible=showLyrics;reveal();
+      if (!showLyrics) {closeVideo();stopText();} else schedule(0);
+    }
+    document.title=workspace?'GlimmerCue':mode==='obs'?'OBS 錄影控制 · GlimmerCue':'GlimmerCue 微光台';
+    for(const button of modes) {
+      button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
+      if (button.dataset.mode==='obs') visible(button,obsRunning);
+      if (button.dataset.mode==='auto') write(button,obsRunning?'整合':'自動');
+    }
+    write(el('obsTileLabel'),obsRunning?'OBS 錄影控制':Date.now()<obsLaunchUntil?'正在開啟 OBS…':'開啟 OBS');
+    for(const id of deckActions)visible(el(id),advertised.includes(id) && (id!=='pet-pat' || state?.petEnabled===true));
+    el('deckEmpty').hidden=deckActions.some(id=>!el(id).hidden);
+    const petKnown=typeof state?.petEnabled==='boolean';
+    write(el('petName'),petKnown?(state.petEnabled?'隱藏桌面小貓':'顯示桌面小貓'):'桌面小貓');
+    if(petKnown)el('pet').setAttribute('aria-pressed',String(state.petEnabled));
+    updateOrderEditor();
+  }
+  function chooseMode(next) {
+    if(mode===next)return;
+    navigationVersion++;
+    mode=next;updateView();controls();schedule(0);
+  }
+  for (const item of modes) item.addEventListener('click',()=>chooseMode(item.dataset.mode));
+  const labels = {live:'麥克風開啟', muted:'已靜音', unknown:'麥克風狀態未知', permission:'麥克風待授權', offline:'Discord 未開啟'};
+  const reasons = {
+    trackChanged:'歌曲已切換，請確認目前曲目再調整進度。',
+    spotifyPermission:'請在 GlimmerCue按「連接 Spotify 播放進度」，並允許控制 Spotify。',
+    recordingLocationUnavailable:'無法在 Finder 顯示錄影位置，請確認 OBS 的本機錄影資料夾仍存在。',
+    spotifyOffline:'請先在 Mac 開啟 Spotify。',
+    spotifyUnavailable:'Spotify 尚未確認播放操作，請查看 Mac 上的 Spotify。',
+    stale:'麥克風狀態剛剛改變，請確認後再按。',
+    unconfirmed:'指令已送出，正在確認 Discord 的狀態。',
+    unknown:'找不到 Discord 的麥克風按鈕。請在 Mac 展開 Discord 主視窗。',
+    offline:'請先在 Mac 開啟 Discord。', permission:'請在 Mac 允許 GlimmerCue使用「輔助使用」。',
+    busy:'上一個操作仍在處理。'
+  };
+  const key = 'macHelperPairing';
+  const validPairing = value => /^[0-9a-f]{64}$/i.test(value || '') ? value : '';
+  function savedPairing(area) {
+    try { return validPairing(window[area].getItem(key)); } catch { return ''; }
+  }
+  function rememberPairing(value) {
+    try { localStorage.setItem(key,value); }
+    catch { try { sessionStorage.setItem(key,value); } catch {} return; }
+    try { sessionStorage.removeItem(key); } catch {}
+  }
+  const previewOnOpen = location.hash === '#night';
+  const fragment = validPairing(location.hash.slice(1));
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+  const stored = savedPairing('localStorage');
+  let token = fragment || stored || savedPairing('sessionStorage');
+  let pendingFragment = !!(fragment && stored && fragment !== stored);
+  if (token && !pendingFragment) rememberPairing(token);
+  let state = null, activePoll = null, sending = false, timer, hideTimer, feedbackTimer;
+  let generation = 0, failures = 0, lastStateAt = 0, suspended = false;
+  let surface, wash;
+  let stream = null, retryStreamAt = 0, fallbackRequest = null;
+  let frameEpoch = 0, pendingFrame = null, decoding = false, lastWashAt = 0;
+  let commandSequence = 0;
+  const controllers = new Set();
+  function say(text) {
+    feedback.textContent = text;
+    feedback.hidden = !text;
+    clearTimeout(feedbackTimer);
+    if (text) {
+      reveal();
+      feedbackTimer = setTimeout(() => { feedback.hidden = true; }, 7000);
+    }
+  }
+  function status(text, online) {
+    if (badge.textContent !== text) badge.textContent = text;
+    if (badge.dataset.online !== String(online)) badge.dataset.online = String(online);
+  }
+  function hasFreshState() {
+    return !!state && !!token && !suspended && !asleep && !document.hidden && !failures &&
+      lastStateAt>0 && Date.now()-lastStateAt<6500;
+  }
+  const mixedPlayIcon = el('playIcon').getAttribute('d');
+  function controls() {
+    el('seek').disabled = !hasFreshState() || sending || Date.now()<cooldownUntil || el('songTimeline').hidden;
+    updateJumpButtons();
+    const playing = state?.playback;
+    const playLabel = playing === 'playing' ? '暫停' : ['paused','stopped'].includes(playing) ? '播放' : '播放／暫停';
+    if (el('playpause').title !== playLabel) {
+      el('playpause').title = playLabel;
+      el('playLabel').textContent = playLabel;
+      el('playIcon').setAttribute('d', playLabel === '暫停' ? 'M5 4h5v16H5zM14 4h5v16h-5z' :
+        playLabel === '播放' ? 'M5 4a1 1 0 0 1 1.55-.83l13 8a1 1 0 0 1 0 1.66l-13 8A1 1 0 0 1 5 20z' : mixedPlayIcon);
+    }
+    const mic = state?.mic ?? 'unknown';
+    const phones=state?.discordDeafen;
+    const phoneLabel=phones==='on'?'解除拒聽':phones==='off'?'開啟拒聽':'耳機狀態未知';
+    write(el('deafenLabel'),phoneLabel);el('discord-deafen').setAttribute('aria-label','Discord '+phoneLabel);
+    el('discord-deafen').setAttribute('aria-pressed',String(phones==='on'));el('deafenSlash').toggleAttribute('hidden',phones!=='on');
+    const online = hasFreshState();
+    for (const id of actions) {
+      const disabled = sending || !online || Date.now() < cooldownUntil || (id==='obs' && Date.now()<obsLaunchUntil) || (id==='pet' && typeof state?.petEnabled!=='boolean') || (deckActions.includes(id) && (!showingDeck || el(id).hidden)) || (id==='discord-deafen' && (!['on','off'].includes(phones) || Date.now()-lastStateAt>6500)) || (id === 'mic' && (!['live','muted'].includes(mic) || Date.now() - lastStateAt > 6500));
+      if (el(id).disabled !== disabled) el(id).disabled = disabled;
+    }
+    updateDetailButtons();
+    if (microphone.dataset.mic === mic) return;
+    microphone.dataset.mic = mic;
+    el('micLabel').textContent = labels[mic] ?? labels.unknown;
+    microphone.setAttribute('aria-label', mic === 'live' ? '麥克風已開啟，按下靜音' : mic === 'muted' ? '已靜音，按下開啟麥克風' : (labels[mic] ?? labels.unknown));
+  }
+  function emptyFrame() {
+    frameEpoch++;
+    pendingFrame = null;
+    if (frame.hidden) return;
+    frame.hidden = true;
+    ambient.hidden = true;
+    frame.width = 1; frame.height = 1;
+    lyrics.classList.remove('over-image');
+  }
+  function closeVideo() {
+    if (stream) stream.abort();
+    stream = null;
+    retryStreamAt = 0;
+    if (fallbackRequest) fallbackRequest.abort();
+    fallbackRequest = null;
+    emptyFrame();
+  }
+  // Only the currently decoding JPEG and the newest waiting JPEG are retained.
+  async function queueFrame(blob) {
+    pendingFrame = blob;
+    if (decoding) return;
+    decoding = true;
+    try {
+      while (pendingFrame) {
+        const next = pendingFrame, epoch = frameEpoch;
+        pendingFrame = null;
+        let bitmap, url;
+        try {
+          if (typeof createImageBitmap === 'function') bitmap = await createImageBitmap(next);
+          else {
+            url = URL.createObjectURL(next);
+            bitmap = new Image();
+            bitmap.src = url;
+            await bitmap.decode();
+          }
+          if (epoch !== frameEpoch || document.hidden || !token) continue;
+          if (frame.width !== bitmap.width || frame.height !== bitmap.height) {
+            frame.width = bitmap.width; frame.height = bitmap.height;
+          }
+          surface ??= frame.getContext('2d', {alpha:false});
+          surface.drawImage(bitmap, 0, 0);
+          if (ambient.hidden || performance.now() - lastWashAt >= 600) {
+            wash ??= ambient.getContext('2d', {alpha:false});
+            wash.drawImage(bitmap, 0, 0, ambient.width, ambient.height);
+            ambient.hidden = false; lastWashAt = performance.now();
+          }
+          if (frame.hidden) {
+            frame.hidden = false;
+            lyrics.classList.add('over-image');
+          }
+        } catch {
+          // A damaged JPEG does not prevent the next frame from being displayed.
+        } finally {
+          bitmap?.close?.();
+          if (url) URL.revokeObjectURL(url);
+        }
+      }
+    } finally { decoding = false; }
+  }
+  // TCP can split either the 4-byte big-endian size or the JPEG across chunks.
+  async function readPackets(reader, controller, firstPacketDeadline) {
+    const header = new Uint8Array(4);
+    let headerBytes = 0, remaining = 0, pieces = [];
+    while (stream === controller) {
+      const {done, value} = await reader.read();
+      if (done || stream !== controller) return;
+      let i = 0;
+      while (i < value.length) {
+        if (!remaining) {
+          const n = Math.min(4 - headerBytes, value.length - i);
+          header.set(value.subarray(i, i + n), headerBytes);
+          headerBytes += n; i += n;
+          if (headerBytes < 4) continue;
+          headerBytes = 0;
+          remaining = new DataView(header.buffer).getUint32(0);
+          if (remaining > 16 * 1024 * 1024) throw Error('frame too large');
+          if (!remaining) { clearTimeout(firstPacketDeadline); emptyFrame(); continue; }
+        }
+        const count = Math.min(remaining, value.length - i);
+        if (count) pieces.push(value.subarray(i, i + count));
+        i += count; remaining -= count;
+        if (!remaining) {
+          clearTimeout(firstPacketDeadline);
+          queueFrame(new Blob(pieces, {type:'image/jpeg'}));
+          pieces = [];
+        }
+      }
+    }
+  }
+  async function openVideo() {
+    if (state?.lyricMode === 'text' || !lyricsVisible || stream || document.hidden || !token || Date.now() < Math.max(retryStreamAt,cooldownUntil)) return;
+    const current = new AbortController();
+    stream = current;
+    const timeout = setTimeout(() => current.abort(), 4500);
+    let retryAfter = 3000;
+    try {
+      const res = await fetch('/stream', fetchOptions('GET', current));
+      clearTimeout(timeout);
+      if (stream !== current) return;
+      if (res.status === 429) { backOff(res.headers.get('Retry-After')); return; }
+      if (res.status === 401) { needPair(); return; }
+      if (res.status === 404 || res.status === 405 || !res.body?.getReader) retryAfter = 60000;
+      if (res.status !== 200 || !res.headers.get('Content-Type')?.startsWith('application/octet-stream') || !res.body?.getReader) return;
+      if (fallbackRequest) { fallbackRequest.abort(); fallbackRequest = null; }
+      const reader = res.body.getReader();
+      // The server immediately sends its current picture, or a zero-length packet.
+      const firstPacketDeadline = setTimeout(() => current.abort(), 6000);
+      try { await readPackets(reader, current, firstPacketDeadline); }
+      finally { clearTimeout(firstPacketDeadline); reader.releaseLock(); }
+    } catch {
+      // Interrupted streams fall back to snapshots until the next retry.
+    } finally {
+      clearTimeout(timeout); current.abort();
+      if (stream === current) { stream = null; retryStreamAt = Date.now() + retryAfter; }
+    }
+  }
+  async function snapshot() {
+    if (state?.lyricMode === 'text' || !lyricsVisible || fallbackRequest || stream || document.hidden || !token || Date.now() < cooldownUntil) return;
+    const current = new AbortController();
+    fallbackRequest = current;
+    const timeout = setTimeout(() => current.abort(), 4000);
+    try {
+      const res = await fetch('/frame', fetchOptions('GET', current));
+      if (fallbackRequest !== current || document.hidden) return;
+      if (res.status === 429) { backOff(res.headers.get('Retry-After')); return; }
+      if (res.status === 401) { needPair(); return; }
+      if (res.status === 204) { emptyFrame(); return; }
+      if (res.status !== 200 || !res.headers.get('Content-Type')?.startsWith('image/jpeg')) return;
+      const blob = await res.blob();
+      if (fallbackRequest === current && !stream && !document.hidden && blob.size) queueFrame(blob);
+    } catch {} finally {
+      clearTimeout(timeout);
+      if (fallbackRequest === current) fallbackRequest = null;
+    }
+  }
+  const song = el('textSong'), lineGroup = el('songLines'), plain = el('songPlain'), notice = el('songNotice');
+  const songCache = new Map();
+  const notices = {waiting:'等待 Spotify 播放音樂。', loading:'正在讀取歌詞…', instrumental:'這首曲目為純音樂。',
+    unavailable:'LRCLIB 尚未找到這個版本的歌詞。若 Lyricify 有歌詞，可在 Mac 改用「Lyricify 視窗」。', limited:'歌詞服務暫時忙碌，請稍候。',
+    offline:'Mac 暫時無法連上歌詞服務。', ready:'正在讀取歌詞…'};
+  let anchor = null, trackKey = '', nextLineTimer, lastLine = null, songRequest = null, retryLyricsAt = 0;
+  let plainIndex = 0, fullLyrics = false;
+  const seek = el('seek');
+  let seekTrack = '', keyboardSeeking = false;
+  const lyricSize=el('lyricSize'), lyricSizeKey='macHelperLyricSize';
+  function applyLyricSize(value) {
+    lyricSize.value=[...lyricSize.options].some(option=>option.value===value)?value:'1';
+    song.style.setProperty('--lyric-scale',lyricSize.value);
+    if (lastLine!==null && !lineGroup.hidden) centerCurrentLine();
+  }
+  try { applyLyricSize(localStorage.getItem(lyricSizeKey)); } catch {}
+  lyricSize.addEventListener('change',()=>{
+    applyLyricSize(lyricSize.value);
+    try { localStorage.setItem(lyricSizeKey,lyricSize.value); } catch {}
+  });
+  window.addEventListener('storage',event=>{
+    if (event.key===lyricSizeKey || event.key===null) applyLyricSize(event.newValue);
+  });
+  function centerCurrentLine() {
+    const active=el('songCurrent').getBoundingClientRect(), area=lineGroup.getBoundingClientRect();
+    lineGroup.scrollTop+=active.top-area.top-Math.max(0,(area.height-active.height)/2);
+  }
+  const jumpButtons=[el('jumpPrev'),el('jumpNext')];
+  function updateJumpButtons() {
+    for (const button of jumpButtons) button.disabled=seek.disabled || !button.hasAttribute('data-time');
+  }
+  function setJumpTargets(lines,index) {
+    for (const [part,button] of jumpButtons.entries()) {
+      const direction=part===0?-1:1;
+      let cursor=index+direction;
+      while (lines[cursor] && !lines[cursor].text) cursor+=direction;
+      const target=lines[cursor];
+      visible(button,lines.length>0);
+      if (target && target.time<=anchor.duration) {
+        button.dataset.time=String(target.time);
+        button.title=button.textContent+' · '+target.text;
+      } else { delete button.dataset.time; button.removeAttribute('title'); }
+    }
+    updateJumpButtons();
+  }
+  function jumpTo(id,seconds) {
+    if (id && id===trackKey && id===state?.lyricClock?.trackID && lyricsVisible && !song.hidden &&
+        hasFreshState() && !seek.disabled && Number.isFinite(seconds) && seconds>=0 && seconds<=state.lyricClock.duration)
+      command('seek',false,seconds+'|'+encodeURIComponent(id));
+  }
+  for (const button of jumpButtons) {
+    let pressed;
+    const target=()=>({id:trackKey,seconds:Number(button.dataset.time)});
+    button.addEventListener('pointerdown',()=>{pressed=target();});
+    button.addEventListener('pointercancel',()=>{pressed=null;});
+    button.addEventListener('keydown',event=>{
+      if (!event.repeat && (event.key==='Enter' || event.key===' ')) pressed=target();
+    });
+    button.addEventListener('blur',()=>{pressed=null;});
+    button.addEventListener('click',event=>{
+      event.stopPropagation();
+      if (event.detail && !pressed) return;
+      const cue=pressed || target(); pressed=null;
+      if (!button.hidden && !button.disabled) jumpTo(cue.id,cue.seconds);
+    });
+  }
+  function trackTime(seconds) {
+    const total = Math.max(0,Math.floor(seconds));
+    return Math.floor(total/60)+':'+String(total%60).padStart(2,'0');
+  }
+  function showPosition(seconds) {
+    const elapsed=trackTime(seconds);
+    write(el('elapsed'),elapsed);
+    seek.setAttribute('aria-valuetext',elapsed+' / '+el('duration').textContent);
+  }
+  function updateTimeline(clock) {
+    const ready=!!clock && Number.isFinite(clock.duration) && clock.duration>=1 && Number.isFinite(clock.position);
+    visible(el('songTimeline'),ready);
+    seek.disabled=!ready || !hasFreshState() || sending || Date.now()<cooldownUntil;
+    updateJumpButtons();
+    if (!ready) return;
+    seek.max=String(Math.floor(clock.duration));
+    write(el('duration'),trackTime(clock.duration));
+    if (!seekTrack || seekTrack!==trackKey) {
+      seek.value=String(Math.floor(clock.position));
+      showPosition(seek.valueAsNumber);
+    }
+  }
+  function finishSeek() {
+    const id=seekTrack, seconds=seek.valueAsNumber;
+    seekTrack=''; keyboardSeeking=false;
+    jumpTo(id,seconds);
+  }
+  seek.addEventListener('pointerdown',()=>{seekTrack=trackKey;});
+  seek.addEventListener('input',()=>{if (!seekTrack) seekTrack=trackKey; showPosition(seek.valueAsNumber);});
+  seek.addEventListener('change',()=>{if (!keyboardSeeking) finishSeek();});
+  seek.addEventListener('keydown',event=>{
+    if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(event.key)) {
+      seekTrack=trackKey; keyboardSeeking=true;
+    }
+  });
+  seek.addEventListener('keyup',()=>{if (keyboardSeeking) finishSeek();});
+  // WebKit can end a tap without a change event when the thumb did not move.
+  seek.addEventListener('pointerup',()=>{setTimeout(()=>{if (!keyboardSeeking) seekTrack='';},0);});
+  for (const event of ['pointercancel','blur']) seek.addEventListener(event,()=>{seekTrack='';keyboardSeeking=false;});
+  function write(node, text) { if (node.textContent !== text) node.textContent = text; }
+  function visible(node, show) { if (node.hidden === show) node.hidden = !show; }
+  function stopText() {
+    clearTimeout(nextLineTimer);
+    visible(el('songTimeline'),false); seek.disabled=true; setJumpTargets([],-1);
+    songRequest?.abort(); songRequest = null;
+    anchor = null; trackKey = ''; lastLine = null; retryLyricsAt = 0;
+    visible(song, false); visible(lyrics, true);
+    visible(el('songPlainTools'),false); visible(el('songManualLine'),false);
+    plainIndex=0; fullLyrics=false;
+    for (const id of ['songTitle','songArtist','songPrev','songCurrent','songTranslation','songNext','songPlain','songManualLine','songNotice']) write(el(id),'');
+  }
+  function songMessage(text) {
+    clearTimeout(nextLineTimer); lastLine = null; setJumpTargets([],-1);
+    visible(lineGroup,false); visible(plain,false); visible(el('songPlainTools'),false); visible(el('songManualLine'),false);
+    visible(notice,true); write(notice,text);
+  }
+  function showPlain(data) {
+    const lines=data.plainLines;
+    if (!lines.length) { songMessage(notices.unavailable); return; }
+    visible(notice,false); visible(lineGroup,false); visible(el('songPlainTools'),true);
+    visible(plain,fullLyrics); visible(el('songManualLine'),!fullLyrics);
+    if (fullLyrics) write(plain,data.plain);
+    else write(el('songManualLine'),lines[plainIndex]);
+    write(el('songPlainLabel'),fullLyrics?'無逐句時間':'手動翻詞 · '+(plainIndex+1)+' / '+lines.length);
+    el('plainPrev').disabled=plainIndex===0; el('plainNext').disabled=plainIndex===lines.length-1;
+    visible(el('plainPrev'),!fullLyrics); visible(el('plainNext'),!fullLyrics);
+    write(el('plainToggle'),fullLyrics?'單句':'全文');
+    el('plainToggle').setAttribute('aria-pressed',String(fullLyrics));
+  }
+  for (const id of ['plainPrev','plainNext','plainToggle']) {
+    el(id).addEventListener('click',event=>{
+      event.stopPropagation();
+      const data=songCache.get(trackKey);
+      if (!data?.plainLines.length || song.hidden || !lyricsVisible) return;
+      if (id==='plainToggle') fullLyrics=!fullLyrics;
+      else plainIndex=Math.max(0,Math.min(data.plainLines.length-1,plainIndex+(id==='plainNext'?1:-1)));
+      el('songManualLine').scrollTop=0;
+      showPlain(data);
+    });
+  }
+  function renderSong() {
+    clearTimeout(nextLineTimer);
+    if (!anchor || song.hidden || !lyricsVisible || document.hidden || state?.lyricTextState !== 'ready') return;
+    const data = songCache.get(trackKey);
+    if (!data) return;
+    const lines = data.lines;
+    if (!lines.length) {
+      showPlain(data);
+      return;
+    }
+    const elapsed = anchor.playing ? (performance.now() - anchor.at) / 1000 : 0;
+    const position = Math.min(anchor.duration || Infinity, anchor.position + elapsed);
+    let low = 0, high = lines.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (lines[mid].time <= position) low = mid + 1; else high = mid;
+    }
+    const index = low - 1;
+    if (index !== lastLine) {
+      const previous = lines[index-1]?.text ?? '', upcoming = lines[index+1]?.text ?? '';
+      write(el('songPrev'), previous); visible(el('songPrev'), !!previous);
+      write(el('songCurrent'), index < 0 ? '前奏' : lines[index].text || '間奏');
+      const translation = lines[index]?.alternates.join('\n') || '';
+      write(el('songTranslation'),translation); visible(el('songTranslation'),!!translation);
+      write(el('songNext'), upcoming); visible(el('songNext'), !!upcoming);
+      visible(notice,false); visible(plain,false); visible(el('songManualLine'),false); visible(el('songPlainTools'),false); visible(lineGroup,true);
+      centerCurrentLine();
+      setJumpTargets(lines,index);
+      if (lastLine !== null && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        el('songCurrent').animate?.([{opacity:.76},{opacity:1}],{duration:150});
+      }
+      lastLine = index;
+    }
+    if (anchor.playing && low < lines.length && (!anchor.duration || lines[low].time <= anchor.duration)) {
+      nextLineTimer = setTimeout(renderSong, Math.max(15, Math.ceil((lines[low].time-position)*1000) + 5));
+    }
+  }
+  async function loadSong(id) {
+    const controller = new AbortController();
+    songRequest = controller;
+    const timeout = setTimeout(() => controller.abort(),4500);
+    try {
+      const res = await fetch('/lyrics?track=' + encodeURIComponent(id), fetchOptions('GET',controller));
+      if (songRequest !== controller) return;
+      if (res.status === 401) { needPair(); return; }
+      if (res.status === 429) { backOff(res.headers.get('Retry-After')); retryLyricsAt = cooldownUntil; return; }
+      if (!res.ok) throw Error('lyrics');
+      const data = await res.json();
+      if (songRequest !== controller || id !== trackKey || document.hidden || !lyricsVisible) return;
+      if (data.trackID !== id || !Array.isArray(data.lines) || typeof data.plain !== 'string') throw Error('lyrics');
+      const sorted = data.lines.filter(line => Number.isFinite(line?.time) && line.time >= 0 && typeof line.text === 'string')
+        .sort((a,b) => a.time-b.time);
+      const lines = [];
+      for (const {time,text} of sorted) {
+        const prior=lines[lines.length-1];
+        if (!prior || time!==prior.time) { lines.push({time,text,alternates:[]}); continue; }
+        // A translation or second voice may have the same start as the main line.
+        if (!prior.text) prior.text=text;
+        else if (text && text!==prior.text && !prior.alternates.includes(text)) prior.alternates.push(text);
+      }
+      const plainLines=lines.length?[]:data.plain.split(/\r\n|[\n\r\u2028\u2029]/).map(s=>s.trim()).filter(Boolean);
+      songCache.set(id,{lines,plain:data.plain,plainLines});
+      if (songCache.size > 8) songCache.delete(songCache.keys().next().value);
+      renderSong();
+    } catch {
+      if (songRequest === controller) { retryLyricsAt = Date.now() + 10000; songMessage(notices.offline); }
+    } finally {
+      clearTimeout(timeout);
+      if (songRequest === controller) songRequest = null;
+    }
+  }
+  function updateText(data) {
+    const c = data.lyricClock;
+    const id = c && typeof c.trackID === 'string' && Number.isFinite(c.position) ? c.trackID : '';
+    if (id !== trackKey) { stopText(); trackKey = id; plain.scrollTop = 0; }
+    visible(lyrics,false); visible(song,true);
+    updateTimeline(id ? c : null);
+    write(el('songTitle'),id ? c.title || '' : '文字歌詞');
+    write(el('songArtist'),id ? c.artist || '' : '');
+    if (!id) {
+      songMessage(data.spotifyPermissionNeeded === true ? '請在 GlimmerCue按「連接 Spotify 播放進度」，並允許讀取。'
+        : ['unknown','playing'].includes(data.playback) ? '正在讀取 Spotify 播放進度…' : notices.waiting);
+      return;
+    }
+    const now = performance.now();
+    if (!anchor || c.position !== anchor.sample || c.playing !== anchor.playing || c.duration !== anchor.duration) {
+      anchor = {sample:c.position, position:Math.max(0,c.position), duration:c.duration, playing:c.playing===true, at:now};
+    }
+    if (data.lyricTextState !== 'ready') {
+      songRequest?.abort(); songRequest = null;
+      songMessage(notices[data.lyricTextState] || notices.waiting); return;
+    }
+    if (songCache.has(id)) { renderSong(); return; }
+    if (Date.now() < retryLyricsAt) return;
+    songMessage(notices.loading);
+    if (!songRequest && Date.now() >= cooldownUntil) loadSong(id);
+  }
+  function usePairing(next) {
+    pause(); token = next; pendingFragment = false; failures = 0;
+    el('pairAgain').hidden = true; say('');
+    updateView();
+    resume();
+  }
+  function needPair() {
+    const rejected = token, latest = savedPairing('localStorage');
+    if (latest && latest !== rejected) { usePairing(latest); return; }
+    for (const area of ['localStorage','sessionStorage']) {
+      try { if (window[area].getItem(key) === rejected) window[area].removeItem(key); } catch {}
+    }
+    pause(); token = ''; songCache.clear(); updateView();
+    el('pairAgain').hidden = false;
+    status(rejected ? '配對已失效' : '尚未配對',false);
+    lyrics.textContent = '請掃描 GlimmerCue目前的配對碼。';
+    reveal(); controls();
+  }
+  function fetchOptions(method, controller, expected = '') {
+    const headers = {Authorization:'Bearer ' + token};
+    if (expected) headers['X-Mic-State'] = expected;
+    return {method, headers, cache:'no-store', mode:'same-origin', referrerPolicy:'same-origin',
+      credentials:'omit', redirect:'error', signal:controller.signal};
+  }
+  async function request(path, method = 'GET', expected = '', controlState = '', controller = new AbortController()) {
+    controllers.add(controller);
+    const cancel = setTimeout(() => controller.abort(), method === 'POST' ? 7500 : 4500);
+    try {
+      const options = fetchOptions(method, controller, expected);
+      if (path === '/state') options.headers['X-Lyrics-View'] = mode==='obs' ? 'deck' : mode;
+      if (controlState) options.headers['X-Control-State'] = controlState;
+      const response = await fetch(path, options);
+      if (response.status === 401) return {code:401};
+      if (response.status === 429) return {code:429,retry:response.headers.get('Retry-After')};
+      const type = (response.headers.get('Content-Type') || '').split(';')[0];
+      let data = null;
+      if (type === 'application/json') data = await response.json();
+      return {code:response.status,data};
+    } finally { clearTimeout(cancel); controllers.delete(controller); }
+  }
+  function backOff(value) {
+    const now = Date.now(), raw = value?.trim() || '';
+    let deadline = Date.parse(raw);
+    if (/^\d+(?:\.\d+)?$/.test(raw)) deadline = Math.min(Number.MAX_SAFE_INTEGER, now + 1000 * Number(raw));
+    if (!Number.isFinite(deadline)) deadline = now + 2000;
+    cooldownUntil = Math.max(cooldownUntil, now + 1000, deadline);
+    try { sessionStorage.setItem(cooldownKey,String(cooldownUntil)); } catch {}
+    if (activeDetail==='obs') {stopLevels();write(el('detailStatus'),'連線忙碌，稍後自動更新。');}
+    controls(); schedule(0);
+    return Math.ceil((cooldownUntil - now) / 1000);
+  }
+  function schedule(ms) {
+    clearTimeout(timer);
+    if (suspended || previewingNight || document.hidden || !token) return;
+    const wait = Math.max(ms, cooldownUntil - Date.now());
+    // Browsers overflow long timers. poll checks the absolute deadline after each slice.
+    timer = setTimeout(poll, Math.min(wait, 2147483647));
+  }
+  let asleep = false, previewingNight = false, lastActivity = performance.now();
+  const nightSettings=el('nightSettings'), nightDelay=el('nightDelay'), nightMotion=el('nightMotion');
+  const nightPrefsKey='macHelperNightDisplay';
+  try {
+    const saved=JSON.parse(localStorage.getItem(nightPrefsKey));
+    if (['0','1','2','5','10'].includes(saved?.delay)) nightDelay.value=saved.delay;
+    if (saved?.motion==='still') nightMotion.value='still';
+  } catch {}
+  el('nightOptions').addEventListener('click',()=>nightSettings.showModal());
+  nightSettings.addEventListener('change',()=>{
+    try { localStorage.setItem(nightPrefsKey,JSON.stringify({delay:nightDelay.value,motion:nightMotion.value})); } catch {}
+  });
+  nightSettings.addEventListener('close',()=>{lastActivity=performance.now();});
+  nightSettings.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+  function cancelPoll() {
+    activePoll?.abort();
+    activePoll = null;
+  }
+  function wakeStreet() {
+    lastActivity = performance.now();
+    if (!asleep) return;
+    asleep = false; previewingNight = false;
+    cancelPoll();
+    window.nightStreet.hide();
+    window.dispatchEvent(new CustomEvent('pad-idle', {detail:false}));
+    schedule(0);
+  }
+  function rememberActivity() { if (!asleep) lastActivity = performance.now(); }
+  for (const event of ['pointerdown','pointermove','keydown','wheel','touchstart']) {
+    document.addEventListener(event,rememberActivity,{passive:true,capture:true});
+  }
+  function enterNight(preview) {
+    if (!window.nightStreet || asleep || sending || document.hidden) return false;
+    if (nightSettings.open) nightSettings.close();
+    asleep = true; previewingNight = preview;
+    if (preview) {
+      generation++; clearTimeout(timer); cancelPoll();
+      for (const controller of controllers) controller.abort();
+    }
+    closeVideo(); stopText();
+    window.dispatchEvent(new CustomEvent('pad-idle',{detail:true}));
+    window.nightStreet.show(wakeStreet,nightMotion.value==='still');
+    return true;
+  }
+  el('previewNight').addEventListener('click',()=>enterNight(true));
+  window.addEventListener('hashchange',()=>{
+    if (location.hash !== '#night') return;
+    history.replaceState(null,'',location.pathname+location.search);
+    enterNight(true);
+  });
+  function maybeSleep(playback) {
+    if (playback === 'playing') lastActivity = performance.now();
+    const delay=Number(nightDelay.value)*60000;
+    if (!token || !delay || nightSettings.open || performance.now()-lastActivity < delay || (activeDetail==='obs' && (mode==='obs' || ['recording','paused'].includes(detailData?.record)))) return false;
+    return enterNight(false);
+  }
+  async function poll() {
+    if (suspended || previewingNight || document.hidden || activePoll || !token) return;
+    if (Date.now() < cooldownUntil) { schedule(0); return; }
+    const controller = new AbortController();
+    activePoll = controller;
+    const run = generation, sequence = commandSequence;
+    try {
+      const idleCheck = asleep;
+      const res = await request(idleCheck ? '/playback' : '/state','GET','','',controller);
+      if (controller !== activePoll || run !== generation || document.hidden) return;
+      if (res.code === 401) { needPair(); return; }
+      if (res.code === 429) { markDisconnected('連線忙碌，稍後重新連線'); backOff(res.retry); return; }
+      const data = res.data;
+      if (idleCheck) {
+        if (res.code === 200 && data?.playback === 'playing') wakeStreet();
+        return;
+      }
+      if (res.code !== 200 || !data || !Object.hasOwn(labels,data.mic) || typeof data.hasFrame !== 'boolean') throw Error('state');
+      if (pendingFragment) {
+        if (savedPairing('localStorage') === stored) rememberPairing(token);
+        pendingFragment = false;
+      }
+      if (sequence !== commandSequence || sending) return;
+      const reconnecting = !hasFreshState();
+      failures = 0; status('已連線',true);
+      state = data; lastStateAt = Date.now();
+      updateView(); controls();
+      if (maybeSleep(data.playback)) return;
+      if (activeDetail && reconnecting) queueDetail(0);
+      if (!lyricsVisible) return;
+      if (state.lyricMode === 'text') {
+        if (stream || fallbackRequest || !frame.hidden) closeVideo();
+        updateText(data);
+        return;
+      }
+      if (!song.hidden) stopText();
+      openVideo();
+      if (!data.hasFrame) {
+        if (!stream) emptyFrame();
+        if (frame.hidden && !lyrics.classList.contains('over-image')) {
+          const caption = data.lyrics || '等待 Lyricify 的歌詞畫面';
+          if (lyrics.textContent !== caption) lyrics.textContent = caption;
+          reveal();
+        }
+      } else if (!stream) snapshot();
+
+    } catch {
+      if (controller === activePoll && run === generation && !document.hidden) {
+        markDisconnected('暫時離線，正在重新連線');
+      }
+    } finally {
+      if (controller === activePoll) {
+        activePoll = null;
+        schedule(run !== generation ? 0 : asleep ? 3000 : Math.min(5000, 1000 * (1 + failures)));
+      }
+    }
+  }
+  const recordNames = {'obs-record-start':'開始錄影','obs-record-stop':'停止錄影',
+    'obs-record-pause':'暫停錄影','obs-record-resume':'繼續錄影'};
+  const recordStates = {idle:'尚未錄影',recording:'錄影中',paused:'錄影已暫停',unknown:'無法確認錄影狀態'};
+  const obsStates = {offline:'請展開 OBS 主視窗。也可以在 GlimmerCue的 OBS 連線設定使用 WebSocket。',permission:'請在 GlimmerCue確認 OBS WebSocket 密碼。',
+    unavailable:'目前的 OBS 連線無法提供這些操作。'};
+  let levelTimer, levelRequest, obsClockTimer, meterInputs=[], levelStatus='waiting';
+  let meterObserver, meterVisible=true;
+  const sourceRows = new Map();
+  function node(tag,cls,text='') {
+    const n=document.createElement(tag);
+    if (cls) n.className=cls;
+    if (text) n.textContent=text;
+    return n;
+  }
+  function transportText(data) {
+    if (data?.transport==='websocket') return 'WebSocket 已連線';
+    if (data?.transport==='accessibility') return '輔助使用已連線';
+    return 'OBS 未連線';
+  }
+  function obsClock() {
+    clearTimeout(obsClockTimer);
+    if (activeDetail!=='obs') return;
+    const data=detailData, fresh=detailStamp>0 && Date.now()-detailStamp<7000;
+    let ms=data?.elapsedMs;
+    if (data?.record==='idle' && !Number.isFinite(ms)) ms=0;
+    if (!fresh || !Number.isFinite(ms) || ms<0) {write(el('obsClock'),'--:--:--');return;}
+    if (data.record==='recording') ms+=Math.max(0,Date.now()-detailStamp);
+    const s=Math.floor(ms/1000);
+    write(el('obsClock'),[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,'0')).join(':'));
+    if (data.record==='recording') obsClockTimer=setTimeout(obsClock,1000-ms%1000+8);
+  }
+  function setAction(button,id,label,enabled) {
+    button.dataset.action=id;button.dataset.available=String(enabled);write(button,label);
+  }
+  function displayScenes(data,ready) {
+    const items=Array.isArray(data?.scenes)?data.scenes.filter(v=>typeof v?.id==='string' && typeof v.name==='string'):[];
+    const body=el('obsScenes'), canSwitch=ready && data.actions.includes('obs-scene');
+    write(el('obsSceneCount'),items.length?items.length+' 個場景':'');
+    const shape=JSON.stringify([items,canSwitch,ready]);
+    if (body.dataset.shape===shape) return;
+    body.dataset.shape=shape;body.replaceChildren();
+    for (const item of items) {
+      const b=node('button','obs-scene');
+      b.type='button';b.disabled=true;b.dataset.action='obs-scene';b.dataset.scene=item.id;
+      b.dataset.available=String(canSwitch && !item.active);b.setAttribute('aria-pressed',String(!!item.active));
+      const icon=node('span','scene-indicator');icon.setAttribute('aria-hidden','true');
+      b.append(icon,node('span','scene-name',item.name));
+      if(item.active)b.append(node('span','scene-current','使用中'));
+      body.append(b);
+    }
+    if (!items.length) body.append(node('p','obs-empty',ready?'沒有可用場景。':'等待 OBS 場景資料。'));
+  }
+  function makeSource(id) {
+    const root=node('div','obs-source'), name=node('span','source-name'), db=node('span','source-db');
+    const mute=node('button','source-mute'), meters=node('div','meter-cells');
+    mute.type='button';mute.dataset.source=id;mute.disabled=true;
+    root.append(name,db,mute,meters);return {root,name,db,mute,meters,channels:[]};
+  }
+  function showChannels(row,channels) {
+    if (!channels.length) {
+      row.channels=[];
+      const label=levelStatus==='unavailable'?'未提供輸入電平':'尚未收到輸入電平';
+      if (row.meters.textContent!==label) row.meters.replaceChildren(node('span','meter-pending',label));
+      return;
+    }
+    if (row.channels.length!==channels.length) {
+      row.meters.replaceChildren();
+      row.channels=channels.map((_,i)=>{
+        const group=node('div','channel-meter'),track=node('div','meter-track'),fill=node('span','meter-fill'),peak=node('span','meter-peak');
+        const label=channels.length===1?'M':channels.length===2?['L','R'][i]:String(i+1);
+        group.append(node('span','channel-name',label),track);track.append(fill,peak);row.meters.append(group);
+        return {track,fill,peak,label};
+      });
+    }
+    const percent=db=>Math.max(0,Math.min(100,(db+60)*100/60));
+    channels.forEach((ch,i)=>{
+      const {fill,peak,track,label}=row.channels[i];
+      const level=ch?.level,p=ch?.peak;
+      fill.style.setProperty('--empty',(Number.isFinite(level)?100-percent(level):100)+'%');
+      peak.hidden=!Number.isFinite(p);
+      if (!peak.hidden)peak.style.setProperty('--peak','min(calc(100% - 2px),'+percent(p)+'%)');
+      track.setAttribute('aria-label',label+' '+(Number.isFinite(level)?level.toFixed(1)+' dBFS':'無音量'));
+      track.setAttribute('role','img');
+    });
+  }
+  function displayAudio() {
+    const data=detailData, knobs=Array.isArray(data?.audio)?data.audio:[];
+    const byID=new Map(meterInputs.filter(v=>typeof v?.id==='string').map(v=>[v.id,v]));
+    const sources=new Map(knobs.filter(v=>typeof v?.id==='string').map(v=>[v.id,v]));
+    for (const [id] of byID) if (!sources.has(id)) sources.set(id,null);
+    const list=el('obsAudio');
+    if (!list) return;
+    for (const [id,row] of sourceRows) if (!sources.has(id)) {row.root.remove();sourceRows.delete(id);}
+    const empty=list.querySelector('.obs-empty');
+    if (sources.size) empty?.remove();
+    else if (!empty) list.append(node('p','obs-empty',data?.status==='ready'?'尚未收到音訊來源。':'等待 OBS 音訊來源。'));
+    write(el('obsAudioCount'),sources.size?sources.size+' 個來源':'');
+    for (const [id,input] of sources) {
+      const sample=byID.get(id);
+      let row=sourceRows.get(id);
+      if (!row) {row=makeSource(id);sourceRows.set(id,row);list.append(row.root);}
+      write(row.name,input?.name || sample?.name || id);
+      write(row.db,Number.isFinite(input?.db)?'推桿 '+input.db.toFixed(1)+' dB':'');
+      const known=typeof input?.muted==='boolean', muted=input?.muted===true;
+      row.mute.hidden=!known;
+      if (known) {
+        const action=muted?'obs-audio-unmute':'obs-audio-mute';
+        row.mute.setAttribute('aria-label',row.name.textContent+'，'+(muted?'解除靜音':'靜音'));
+        row.mute.setAttribute('aria-pressed',String(muted));
+        setAction(row.mute,action,muted?'已靜音':'靜音',input.canMute!==false && data.actions.includes(action));
+      }
+      showChannels(row,levelStatus==='ready' && Array.isArray(sample?.channels)?sample.channels:[]);
+    }
+  }
+  function stopLevels() {
+    clearTimeout(levelTimer);levelTimer=null;
+    levelRequest?.abort();levelRequest=null;
+    levelStatus='waiting';
+    if (activeDetail==='obs') displayAudio();
+  }
+  function mayReadLevels() {
+    return mayReadDetail() && meterVisible && activeDetail==='obs' && detailData?.status==='ready' && detailData.transport==='websocket'
+      && detailStamp>0 && Date.now()-detailStamp<7000 && !sending && Date.now()>=cooldownUntil;
+  }
+  function scheduleLevels(delay=0) {
+    if (!mayReadLevels() || levelTimer || levelRequest) return;
+    levelTimer=setTimeout(()=>{levelTimer=null;readLevels();},delay);
+  }
+  async function readLevels() {
+    if (!mayReadLevels() || levelRequest) return;
+    const controller=new AbortController();levelRequest=controller;
+    const timeout=setTimeout(()=>controller.abort(),1400);
+    let delay=210;
+    try {
+      const res=await fetch('/controls/obs/levels',fetchOptions('GET',controller));
+      if(levelRequest!==controller || !mayReadLevels()) return;
+      if(res.status===401){needPair();return;}
+      if(res.status===429){backOff(res.headers.get('Retry-After'));return;}
+      if(!res.ok) throw Error('levels');
+      const data=await res.json();
+      if(levelRequest!==controller || !mayReadLevels()) return;
+      levelStatus=data?.status==='ready'?'ready':data?.status==='unavailable'?'unavailable':'waiting';
+      if (levelStatus==='ready')meterInputs=Array.isArray(data.inputs)?data.inputs:[];
+      delay=levelStatus==='ready'?210:levelStatus==='waiting'?650:3000;
+      displayAudio();
+    } catch {
+      if(levelRequest===controller){levelStatus='waiting';displayAudio();delay=1000;}
+    } finally {
+      clearTimeout(timeout);
+      if(levelRequest===controller){levelRequest=null;scheduleLevels(delay);}
+    }
+  }
+  function renderObs(data,message='') {
+    const ready=data?.status==='ready' && detailStamp>0, rec=data?.record || 'unknown';
+    const linked=el('obsLink');
+    linked.dataset.ready=String(ready);
+    write(linked,ready?transportText(data):data?'OBS 未連線':'等待連線');
+    write(el('detailStatus'),message || (ready?'':data?(obsStates[data.status] || 'OBS 暫時無法連線。'):'正在連接 OBS…'));
+    write(el('obsRecordState'),ready?(recordStates[rec] || recordStates.unknown):'等待狀態');
+    el('obsRecordState').dataset.record=ready?rec:'unknown';
+    write(el('obsFps'),ready&&Number.isFinite(data.fps)?Math.round(data.fps*10)/10+' FPS':'— FPS');
+    const running=rec==='recording'||rec==='paused';
+    const record=running?'obs-record-stop':'obs-record-start',pause=rec==='paused'?'obs-record-resume':'obs-record-pause';
+    setAction(el('obsRecord'),record,recordNames[record],!!(ready&&data.actions.includes(record)));
+    setAction(el('obsPause'),pause,recordNames[pause],!!(ready&&data.actions.includes(pause)));
+    const revealRecording=!!(ready && data.actions.includes('obs-show-recording'));
+    visible(el('obsShowRecording'),revealRecording);
+    setAction(el('obsShowRecording'),'obs-show-recording','顯示錄影檔',revealRecording);
+    obsClock();displayScenes(data,ready);displayAudio();updateDetailButtons();
+    if (mayReadLevels()) scheduleLevels(); else stopLevels();
+  }
+  function stopDetailRead() {
+    detailEpoch++; clearTimeout(detailTimer); clearTimeout(obsClockTimer); stopLevels();
+    detailController?.abort(); detailController = null; detailStamp = 0;
+  }
+  function mayReadDetail() {
+    return !!activeDetail && showingDeck && !detailAsleep && hasFreshState() && !(activeDetail==='obs' && state.obsRunning===false);
+  }
+  function updateDetailButtons() {
+    if (!activeDetail) return;
+    const enabled = mayReadDetail() && !sending && Date.now() >= cooldownUntil && Date.now()-detailStamp < 7000;
+    const launch=el('obsLaunch');
+    launch.hidden=activeDetail!=='obs' || detailData?.status!=='offline' || !state?.deckActions?.includes('obs');
+    launch.disabled=!hasFreshState() || sending || Date.now()<cooldownUntil;
+    for (const button of el('detailBody').querySelectorAll('button[data-action]')) {
+      button.disabled = !enabled || button.dataset.available !== 'true';
+    }
+  }
+  function setDetail(id) {
+    positionDetailHead(false);stopDetailRead(); activeDetail = id; detailData = null;meterInputs=[];sourceRows.clear();
+    meterObserver?.disconnect();meterObserver=null;meterVisible=true;
+    document.body.classList.toggle('obs-mode',id==='obs');
+    visible(el('obsLink'),id==='obs');visible(el('obsFull'),id==='obs');
+    el('obsLaunch').hidden=true;
+    document.title=id==='obs'?'OBS 錄影控制 · GlimmerCue':'GlimmerCue 微光台';
+    el('deck').setAttribute('aria-labelledby',id ? 'detailTitle':'deckTitle');
+    visible(el('deckHome'),!id); visible(el('appDetail'),!!id);
+    el('detailBody').replaceChildren(); el('detailBody').removeAttribute('data-shape');
+    if (!id) return;
+    write(el('detailTitle'), id === 'obs' ? 'OBS 錄影控制' : 'Discord');
+    if (id==='obs') {
+      el('detailBody').append(el('obsLayout').content.cloneNode(true));renderObs(null);
+      if (window.IntersectionObserver) {
+        const mixer=el('obsAudio');
+        meterVisible=false;
+        meterObserver=new IntersectionObserver(entries=>{
+          if (mixer!==el('obsAudio')) return;
+          meterVisible=entries[entries.length-1].isIntersecting;
+          if (meterVisible) scheduleLevels(); else stopLevels();
+        });
+        meterObserver.observe(mixer);
+      }
+    } else write(el('detailStatus'),'正在讀取控制項…');
+    queueDetail(0);
+  }
+  function queueDetail(delay = 2500) {
+    clearTimeout(detailTimer);
+    if (mayReadDetail()) detailTimer = setTimeout(readDetail, Math.min(2147483647,Math.max(delay,cooldownUntil-Date.now())));
+  }
+  function renderDetail(data) {
+    const acts = Array.isArray(data.actions) ? data.actions : [];
+    if (activeDetail==='obs') {renderObs(data);return;}
+    const mic=labels[data.mic] || labels.unknown;
+    const deafen={on:'已拒聽',off:'可聽見語音'}[data.deafen] || '耳機狀態未知';
+    write(el('detailStatus'),mic+' · '+deafen);
+    const buttons=[
+      {id:'mic',label:data.mic==='muted'?'開啟麥克風':'麥克風靜音',available:acts.includes('mic')&&['live','muted'].includes(data.mic)},
+      {id:'discord-deafen',label:data.deafen==='on'?'解除拒聽':'開啟拒聽',available:acts.includes('discord-deafen')&&['on','off'].includes(data.deafen)}
+    ];
+    const body=el('detailBody'),shape=JSON.stringify(buttons);
+    if (body.dataset.shape!==shape) {
+      body.dataset.shape=shape;
+      const row=node('div','detail-buttons');
+      for (const item of buttons) {
+        const b=node('button','');b.type='button';setAction(b,item.id,item.label,item.available);row.append(b);
+      }
+      body.replaceChildren(row);
+    }
+    updateDetailButtons();
+  }
+  async function readDetail() {
+    if (!mayReadDetail() || detailController) return;
+    if (sending || Date.now()<cooldownUntil) {queueDetail(350);return;}
+    const controller = new AbortController(), epoch = detailEpoch, panel = activeDetail;
+    detailController=controller;const timeout=setTimeout(()=>controller.abort(),4500);
+    try {
+      const res=await fetch('/controls/'+panel,fetchOptions('GET',controller));
+      if (epoch!==detailEpoch || !mayReadDetail()) return;
+      if (res.status===401) { needPair(); return; }
+      if (res.status===429) { detailStamp=0; backOff(res.headers.get('Retry-After')); updateDetailButtons();return; }
+      if (!res.ok) throw Error('controls');
+      const data=await res.json();
+      if (epoch!==detailEpoch || !mayReadDetail()) return;
+      if (!data || !Array.isArray(data.actions)) throw Error('controls');
+      detailData=data;detailStamp=Date.now();renderDetail(data);
+    } catch {
+      if (epoch===detailEpoch && mayReadDetail()) {
+        detailStamp=0; updateDetailButtons();
+        if (activeDetail==='obs') renderObs(detailData,'暫時無法讀取 OBS，正在重新連線。');
+        else write(el('detailStatus'),'暫時無法讀取控制項，正在重新整理。');
+      }
+    } finally {
+      clearTimeout(timeout);
+      if (detailController===controller) {detailController=null;queueDetail();}
+    }
+  }
+  async function detailCommand(button) {
+    if (!mayReadDetail() || sending || button.disabled || !detailData || Date.now()-detailStamp>=7000) return;
+    const data=detailData, panel=activeDetail, id=button.dataset.action;
+    if (!data.actions.includes(id)) return;
+    const expected=id==='mic'?data.mic:'';
+    let controlState='';
+    if (id==='discord-deafen') controlState=data.deafen;
+    else if (id==='obs-scene') controlState=encodeURIComponent(button.dataset.scene);
+    else if (id==='obs-audio-mute' || id==='obs-audio-unmute') controlState=encodeURIComponent(button.dataset.source);
+    else if (Object.hasOwn(recordNames,id)) controlState=data.record;
+    else if (id!=='mic' && id!=='obs-show-recording') return;
+    stopDetailRead();const epoch=detailEpoch;
+    commandSequence++;sending=true;controls();say('');
+    try {
+      const res=await request('/action/'+id,'POST',expected,controlState);
+      if (epoch!==detailEpoch || activeDetail!==panel) return;
+      if (res.code===401) {needPair();return;}
+      if (res.code===429) {say('請稍候 '+backOff(res.retry)+' 秒再操作。');return;}
+      if (res.code!==200) say(reasons[res.data?.code] || '操作未確認，請確認 Mac 上的狀態。');
+      else if (id==='obs-show-recording') say('已在 Mac 的 Finder 顯示錄影位置。');
+    } catch {
+      if (epoch===detailEpoch) say('尚未確認操作結果，請查看 Mac。');
+    } finally {sending=false;commandSequence++;controls();queueDetail(0);schedule(0);}
+  }
+  el('detailBack').addEventListener('click',()=>{
+    if (activeDetail==='obs') chooseMode('auto');
+    else {setDetail('');updateView();controls();}
+  });
+  el('obsFull').addEventListener('click',toggleFull);
+  el('obsLaunch').addEventListener('click',()=>command('obs',true));
+  el('detailBody').addEventListener('click', e=>{const b=e.target.closest('button');if (b) detailCommand(b);});
+  window.addEventListener('pad-idle',e=>{
+    detailAsleep=e.detail===true;
+    if (detailAsleep) lastStateAt=0;
+    stopDetailRead();controls();
+    if (!detailAsleep && token) status('正在重新連線',false);
+    if (!detailAsleep) queueDetail(0);
+  });
+  async function command(id,launchObs=false,controlState='') {
+    controls();
+    if (el(id).disabled || sending || !state || !token) return;
+    if (id === 'obs' && !launchObs && state.obsRunning===true) { chooseMode('obs'); return; }
+    const expected = id === 'mic' ? state.mic : '';
+    const action = id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id;
+    const navigationAtPress = navigationVersion;
+    const run = generation;
+    commandSequence++; sending = true; controls(); say('');
+    try {
+      const res = await request('/action/' + action,'POST',expected,id==='discord-deafen'?state.discordDeafen:controlState);
+      if (run !== generation) return;
+      if (res.code === 401) { needPair(); return; }
+      if (res.code === 429) { const seconds = backOff(res.retry); say('請稍候 ' + seconds + ' 秒再操作。'); return; }
+      if (hasFreshState() && id==='discord-deafen' && ['on','off'].includes(res.data?.deafen)) {state={...state,discordDeafen:res.data.deafen};}
+      if (hasFreshState() && id === 'mic' && res.data && Object.hasOwn(labels,res.data.mic)) {
+        state = {...state,mic:res.data.mic};
+      }
+      if (res.code === 200 && id==='obs' && state?.obsRunning===false) {
+        obsLaunchUntil=Date.now()+7000;
+        if (mode==='deck' && navigationAtPress===navigationVersion) chooseMode('auto');
+        updateView();
+      } else if (res.code === 200 && id==='discord' && showingDeck && !document.hidden && navigationAtPress===navigationVersion) {chooseMode('deck');setDetail(id);}
+      else if (res.code === 200 && actionDone[id]) say(actionDone[id]);
+      if (res.code !== 200) {
+        say(reasons[res.data?.code] || (res.code === 403 ? '控制請求遭拒，請重新整理本頁。' : 'Mac 未完成指令，請確認 App 狀態。'));
+      }
+    } catch {
+      if (run === generation) say(id === 'mic' ? '尚未確認靜音結果，正在更新狀態。' : (actionDone[id] ? '操作結果尚未確認，請查看 Mac。' : '尚未確認播放結果，請查看 Spotify。'));
+    } finally {
+      sending = false; commandSequence++; controls(); schedule(0);
+      if (launchObs && activeDetail==='obs') queueDetail(0);
+    }
+  }
+  function reveal() { document.body.classList.remove('controls-hidden'); clearTimeout(hideTimer); }
+  const nativeFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const standalone = () => navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+  function cinema(active) {
+    document.body.classList.toggle('cinema',active);
+    fullscreen.setAttribute('aria-pressed',String(active));
+    fullscreen.title = active ? '離開全螢幕' : '全螢幕';
+    el('fullscreenLabel').textContent = fullscreen.title;
+    el('obsFull').setAttribute('aria-label',fullscreen.title);
+    el('obsFull').setAttribute('aria-pressed',String(active));
+    el('obsFull').title=fullscreen.title;
+    if (!active) el('fullscreenHint').hidden = true;
+    reveal();
+    if (active && !showingDeck && (!frame.hidden || !song.hidden) && el('fullscreenHint').hidden) hideTimer = setTimeout(() => {
+      if (!showingDeck && (!frame.hidden || !song.hidden) && !sending) document.body.classList.add('controls-hidden');
+    },3600);
+  }
+  async function toggleFull() {
+    if (nativeFull()) {
+      try { await (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch {}
+      cinema(false); return;
+    }
+    if (document.body.classList.contains('cinema')) { cinema(false); return; }
+    if (standalone()) { cinema(true); return; }
+    const enter = player.requestFullscreen || player.webkitRequestFullscreen;
+    if (enter) {
+      try { await enter.call(player); cinema(true); return; } catch {}
+    }
+    el('fullscreenHint').hidden = false; cinema(true);
+  }
+  fullscreen.addEventListener('click',toggleFull);
+  for (const e of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(e,() => cinema(nativeFull()));
+  stage.addEventListener('click', event => {
+    if (showingDeck || (frame.hidden && song.hidden) || event.target.closest('#songPlain,#songTimeline,#lyricSize')) return;
+    clearTimeout(hideTimer);
+    el('fullscreenHint').hidden = true;
+    document.body.classList.toggle('controls-hidden');
+  });
+  document.addEventListener('keydown',e => {
+    if (e.key === 'Escape') { reveal(); if (!nativeFull()) cinema(false); }
+    if (e.key === 'Tab') reveal();
+  });
+  for (const id of actions) el(id).addEventListener('click',() => command(id));
+  function markDisconnected(message) {
+    failures++; lastStateAt=0;
+    stopDetailRead(); controls(); status(message,false); reveal();
+    if (activeDetail) write(el('detailStatus'),message);
+    if (activeDetail==='obs') {
+      el('obsLink').dataset.ready='false';
+      write(el('obsLink'),'等待 Mac 連線');
+    }
+  }
+  function clearReadings() {
+    state = null; lastStateAt = 0; stopDetailRead(); controls(); closeVideo(); stopText();
+    if (activeDetail==='obs') renderObs(detailData,'與 Mac 的連線中斷，正在重新連線。');
+  }
+  function pause() {
+    suspended = true; wakeStreet(); generation++; clearTimeout(timer); cancelPoll();
+    for (const c of controllers) c.abort();
+    clearReadings();
+  }
+  function resume() {
+    suspended = document.hidden;
+    if (!suspended && token) {
+      if (!state) status('正在連線',false);
+      schedule(0);
+    }
+  }
+  document.addEventListener('visibilitychange',() => document.hidden ? pause() : resume());
+  window.addEventListener('pagehide',pause);
+  window.addEventListener('pageshow',resume);
+  window.addEventListener('online',resume);
+  window.addEventListener('offline',() => {
+    if (!token) return;
+    generation++;
+    for (const controller of controllers) controller.abort();
+    markDisconnected('暫時離線，正在重新連線');
+    schedule(0);
+  });
+  window.addEventListener('storage',event => {
+    if ((event.key !== key && event.key !== null) || event.storageArea !== localStorage) return;
+    const latest = savedPairing('localStorage');
+    if (latest && latest !== token) usePairing(latest);
+    else if (!latest && token && (event.oldValue === token || event.key === null)) needPair();
+  });
+  el('pairAgain').addEventListener('submit',event => {
+    event.preventDefault();
+    let link;
+    try { link = new URL(el('pairLink').value.trim()); } catch {}
+    el('pairLink').value = '';
+    if (!link || link.origin !== location.origin || !/^#[0-9a-f]{64}$/i.test(link.hash)) {
+      say('請貼上這台 Mac 目前的配對連結，或掃描最新配對碼。'); return;
+    }
+    const next = link.hash.slice(1);
+    rememberPairing(next); usePairing(next);
+  });
+  updateView();
+  if (!token) needPair(); else { controls(); schedule(0); }
+  if (previewOnOpen) enterNight(true);
+})();
+</script>
+</body>
+</html>
