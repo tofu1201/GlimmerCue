@@ -42,6 +42,9 @@ with tempfile.TemporaryDirectory(prefix='GlimmerCue-tests-') as temporary:
     with zipfile.ZipFile(good, 'w') as archive:
         archive.writestr('GlimmerCue.app/Contents/test', b'data')
     run(runner, 'archive', good)
+    extracted = root / 'sandbox-extracted'
+    run(runner, 'extract', good, extracted)
+    assert (extracted / 'GlimmerCue.app/Contents/test').read_bytes() == b'data'
     for number, path in enumerate(['../outside', 'GlimmerCue.app/../outside', '/GlimmerCue.app/x', 'GlimmerCue.app/a\\b', 'Other.app/x']):
         bad = root / f'path-{number}.zip'
         with zipfile.ZipFile(bad, 'w') as archive:
@@ -61,7 +64,7 @@ with tempfile.TemporaryDirectory(prefix='GlimmerCue-tests-') as temporary:
     run(runner, 'archive', bad, valid=False)
     bad.write_bytes(b'PK\x03\x04')
     run(runner, 'archive', bad, valid=False)
-    print('ZIP path, symlink, filename mismatch and truncation tests passed', flush=True)
+    print('Sandbox extraction, ZIP path, symlink, filename mismatch and truncation tests passed', flush=True)
 
     def make_app(parent, version, fail=False):
         app = parent / 'GlimmerCue.app'

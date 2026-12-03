@@ -156,4 +156,16 @@ enum UpdateFiles {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? JSONEncoder().encode(result).write(to: url, options: .atomic)
     }
+
+    static func extractArchive(_ archive: URL, into directory: URL) throws {
+        try validateArchive(archive)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false)
+        guard let resolved = realpath(directory.path, nil) else {
+            throw UpdateFailure(message: "無法建立更新解壓縮目錄。")
+        }
+        defer { free(resolved) }
+        let path = String(cString: resolved).replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+        let profile = "(version 1)(allow default)(deny file-write*)(allow file-write* (subpath \"\(path)\"))"
+        _ = try run("/usr/bin/sandbox-exec", ["-p", profile, "/usr/bin/ditto", "-x", "-k", archive.path, directory.path])
+    }
 }

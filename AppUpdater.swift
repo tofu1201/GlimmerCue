@@ -134,12 +134,8 @@ final class AppUpdater: ObservableObject {
             guard let expectedHash, expectedHash.count == 64 else { throw UpdateFailure(message: "新版缺少完整校驗資料，請改由發行頁下載。") }
             let candidate = try await Task.detached(priority: .utility) {
                 guard try UpdateFiles.sha256(archive) == expectedHash.lowercased() else { throw UpdateFailure(message: "更新檔校驗失敗，請重新下載。") }
-                try UpdateFiles.validateArchive(archive)
                 let unpacked = work.appendingPathComponent("unpacked")
-                try FileManager.default.createDirectory(at: unpacked, withIntermediateDirectories: false)
-                let escaped = unpacked.path.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-                let profile = "(version 1)(allow default)(deny file-write*)(allow file-write* (subpath \"\(escaped)\"))"
-                _ = try UpdateFiles.run("/usr/bin/sandbox-exec", ["-p", profile, "/usr/bin/ditto", "-x", "-k", archive.path, unpacked.path])
+                try UpdateFiles.extractArchive(archive, into: unpacked)
                 let app = unpacked.appendingPathComponent("GlimmerCue.app")
                 try UpdateFiles.validateApp(app, version: release.tag_name, certificateHash: pin)
                 return app

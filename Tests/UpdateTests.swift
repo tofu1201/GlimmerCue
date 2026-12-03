@@ -22,6 +22,7 @@ private final class MockGitHub: URLProtocol {
         let args = CommandLine.arguments
         switch args[1] {
         case "archive": try UpdateFiles.validateArchive(URL(fileURLWithPath: args[2]))
+        case "extract": try UpdateFiles.extractArchive(URL(fileURLWithPath: args[2]), into: URL(fileURLWithPath: args[3]))
         case "app": try UpdateFiles.validateApp(URL(fileURLWithPath: args[2]), version: args[3], certificateHash: args[4])
         case "public-download":
             let updater = AppUpdater(appURL: URL(fileURLWithPath: args[2]), version: "2.3")
