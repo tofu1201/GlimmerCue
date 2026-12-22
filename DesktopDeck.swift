@@ -168,6 +168,7 @@ final class DesktopDeck: ObservableObject {
     func seek(trackID: String, to seconds: Double) async -> String { await active.seek(trackID: trackID, to: seconds) }
 
     var canAdjustVolume: Bool { DeckVolume.current() != nil }
+    var outputMuted: Bool? { DeckVolume.isMuted }
 
     func perform(_ action: String) async -> Bool {
         switch action {
@@ -192,6 +193,20 @@ final class DesktopDeck: ObservableObject {
         case "volume-down", "volume-up":
             guard let control = DeckVolume.current() else { return false }
             return control.adjust(by: action == "volume-up" ? 1.0 / 16.0 : -1.0 / 16.0)
+        case "volume-mute", "volume-unmute":
+            return DeckVolume.setMuted(action == "volume-mute")
+        case "display-sleep":
+            // Only the display turns off; downloads and recordings keep running.
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/bin/pmset")
+            process.arguments = ["displaysleepnow"]
+            return await withCheckedContinuation { finished in
+                process.terminationHandler = { finished.resume(returning: $0.terminationStatus == 0) }
+                do { try process.run() } catch {
+                    process.terminationHandler = nil
+                    finished.resume(returning: false)
+                }
+            }
         default: return false
         }
     }
@@ -573,6 +588,30 @@ private struct DeckVolume {
             return Self(device: output, address: address, value: value)
         }
         return nil
+    }
+
+    private static func muteControl() -> (device: AudioDeviceID, address: AudioObjectPropertyAddress, muted: Bool)? {
+        guard let output = outputDevice() else { return nil }
+        var address = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyMute, mScope: kAudioDevicePropertyScopeOutput,
+                                                 mElement: kAudioObjectPropertyElementMain)
+        var writable = DarwinBoolean(false)
+        var value: UInt32 = 0
+        var size = UInt32(MemoryLayout.size(ofValue: value))
+        guard AudioObjectHasProperty(output, &address),
+              AudioObjectIsPropertySettable(output, &address, &writable) == noErr, writable.boolValue,
+              AudioObjectGetPropertyData(output, &address, 0, nil, &size, &value) == noErr else { return nil }
+        return (output, address, value != 0)
+    }
+
+    static var isMuted: Bool? { muteControl()?.muted }
+
+    static func setMuted(_ muted: Bool) -> Bool {
+        guard let control = muteControl() else { return false }
+        if control.muted == muted { return true }
+        var target = control.address
+        var value: UInt32 = muted ? 1 : 0
+        return AudioObjectSetPropertyData(control.device, &target, 0, nil, UInt32(MemoryLayout.size(ofValue: value)),
+                                          &value) == noErr
     }
 
     func adjust(by step: Float32) -> Bool {

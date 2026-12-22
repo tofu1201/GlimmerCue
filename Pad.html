@@ -24,8 +24,9 @@
   --safe-right: max(18px, env(safe-area-inset-right));
   --silk: #bfede0;
 }
-* { box-sizing: border-box; }
-body { margin: 0; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; overscroll-behavior: none; }
+body { margin: 0; overscroll-behavior: none; }
 main { isolation: isolate; position: relative; height: 100vh; height: 100dvh; min-height: 240px; overflow: hidden; }
 body.cinema main, main:fullscreen, main:-webkit-full-screen { width: 100%; height: 100vh; height: 100dvh; }
 .stage { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; isolation: isolate; overflow: hidden;
@@ -134,9 +135,27 @@ body:is(.cinema,.controls-hidden) #mic::before, main:is(:fullscreen, :-webkit-fu
   #mic::before { display: none; }
   body.cinema footer { bottom: calc(var(--safe-bottom) + 61px); }
 }
-#pairAgain { position:absolute; z-index:5; top:62%; left:50%; transform:translateX(-50%); display:flex; gap:.5rem; align-items:center; width:min(90%,30rem); }
-#pairAgain input { min-width:0; flex:1; font:inherit; color:#fff; background:#192322; border:1px solid #65716d; border-radius:12px; padding:.7rem; }
-#pairAgain button { min-height:44px; padding:0 14px; color:#17241f; background:#d5efdf; border-radius:12px; }
+#pairAgain { position:absolute; z-index:5; inset:0; margin:auto; width:min(100% - 32px,25rem); height:fit-content; max-height:100%; overflow:auto; padding:26px 22px 20px; text-align:center;
+  background:#1b2522f2; border:1px solid #ffffff24; border-radius:22px; }
+#pairAgain h1 { margin:0 0 8px; font-size:23px; }
+#pairAgain p { margin:0; color:#b9c8c0; font-size:15px; text-wrap:pretty; }
+#pairCode { display:block; width:100%; margin:18px 0 12px; padding:10px 0 10px .3em; text-align:center; color:#f3fff8; background:#111917; border:1px solid #65716d; border-radius:14px;
+  font:600 34px/1.25 ui-monospace,Menlo,monospace; letter-spacing:.3em; }
+#pairCode::placeholder { color:#4c5a54; }
+#pairCode:focus { outline:2px solid var(--silk); outline-offset:1px; }
+#pairSubmit { width:100%; min-height:50px; border-radius:14px; color:#17241f; background:#d5efdf; font-weight:650; }
+#pairSubmit:disabled { opacity:.6; }
+#pairAgain #pairStatus { min-height:1.45em; margin-top:12px; color:#f3d9a4; }
+.unpaired #viewModes,.unpaired .display-tools,.unpaired footer,.unpaired #lyrics { display:none; }
+#sendDialog { width:min(440px,calc(100% - 28px)); padding:22px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
+#sendDialog::backdrop { background:#080c0bb8; }
+#sendDialog h2 { margin:0 0 14px; font-size:20px; }
+#sendText { display:block; width:100%; min-height:110px; resize:vertical; padding:12px; color:#f3f6f3; background:#151c1a; border:1px solid #57635c; border-radius:12px; font:inherit; }
+#sendStatus { min-height:1.45em; margin:8px 0; color:#bdcec3; font-size:14px; }
+.send-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.send-actions button { flex:1 1 auto; min-height:46px; padding:0 14px; border:1px solid #57635c; border-radius:11px; background:#303b36; }
+.send-actions #sendCopy { color:#14261c; background:#c4e8d7; border-color:#b5d9c8; }
+.send-actions button:disabled { opacity:.5; }
 
 #viewModes { pointer-events:auto; display:inline-flex; align-items:center; gap:2px; padding:3px; border-radius:30px; border:1px solid #ffffff26; background:#151c1bed; }
 #viewModes button { min-height:44px; min-width:54px; padding:0 13px; border-radius:24px; color:#c5cdca; font-size:14px; }
@@ -169,11 +188,13 @@ header { z-index:2; }
 .tile-copy { display:flex; flex-direction:column; gap:4px; min-width:0; max-width:100%; }
 #deckHome .deck-tile .tile-name { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; color:#edf6ef; font-size:clamp(15px,1.8vw,20px); font-weight:600; line-height:1.3; }
 #deckHome .deck-tile small { color:#a9beb0; font-size:12px; font-weight:450; line-height:1.25; }
+#send-text { --tile:#22413f; --ink:#b2e6df; }
+#display-sleep { --tile:#2c3048; --ink:#c3caf2; }
 #downloads { --tile:#244235; --ink:#b8e8ca; }
 #awake,#focusOpen { --tile:#3b382b; --ink:#eed6a0; }
 #discord { --tile:#303548; --ink:#c7ccf0; }
 #obs { --tile:#2c3b3d; --ink:#c9e3e1; }
-#volume-down,#volume-up { --tile:#303a30; --ink:#d3dfbf; }
+#volume-down,#volume-up,#volume-mute { --tile:#303a30; --ink:#d3dfbf; }
 #pet,#pet-pat { --tile:#3b3230; --ink:#e8c6b7; }
 #favoriteLaunches { height:100%; min-height:0; }
 .deck-empty { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:20px; text-align:center; color:#b6c8bc; font-size:15px; }
@@ -365,6 +386,14 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
 .workspace .display-tools { order:2; }
 .workspace #deck,.workspace #appDetail,.workspace #detailBody,.workspace .obs-banks { display:contents; }
 .workspace .stage,.workspace #deckHome { background:#1b2723; padding:10px; overflow:hidden; gap:6px; border-color:#364a3f; }
+.workspace .stage,.workspace #deckHome { grid-area:2/1/3/2; border-radius:16px; }
+body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
+.workspace #songArtist,.workspace #songPrev,.workspace #songTranslation { display:none; }
+.workspace #textSong h1 { font-size:clamp(16px,1.7vw,20px); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.workspace .song-heading { align-items:center; }
+.workspace #songLines { gap:8px; }
+.workspace #songCurrent { font-size:calc(clamp(22px,2.3vw,32px) * var(--lyric-scale,1)); }
+.workspace #songNext { font-size:calc(clamp(16px,1.6vw,21px) * var(--lyric-scale,1)); -webkit-line-clamp:1; }
 .workspace .obs-transport { grid-area:2/2; margin:0; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); grid-template-rows:auto auto 1fr; }
 .workspace #detailHead { grid-column:1/-1; display:flex; align-items:center; justify-content:space-between; min-height:49px; gap:5px; margin:0; padding:6px 15px; }
 .workspace #detailTitle { font-size:19px; }
@@ -435,6 +464,73 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   .workspace #micLabel,.workspace .transport-label,.workspace .next-label,.workspace #deafenLabel { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
 
+/* Phones held upright: view tabs sit within thumb reach, below the playback controls. */
+@media (max-width:600px) and (orientation:portrait) {
+  :root { --tab-space:60px; --safe-bottom:max(10px,env(safe-area-inset-bottom)); }
+  header { flex-wrap:nowrap; }
+  #viewModes { position:fixed; z-index:3; left:var(--safe-left); right:var(--safe-right); bottom:var(--safe-bottom); padding:4px; border-radius:18px; background:#151c1bf7; }
+  #viewModes button { flex:1; min-height:44px; padding:0 4px; border-radius:14px; font-size:15px; }
+  footer { bottom:calc(var(--safe-bottom) + var(--tab-space)); }
+  body.controls-hidden #viewModes { visibility:hidden; }
+  body.cinema:not(.controls-hidden) #mic, main:is(:fullscreen,:-webkit-full-screen) #mic { bottom:calc(var(--safe-bottom) + var(--tab-space) + 4px); }
+  body.controls-hidden #mic { bottom:var(--safe-bottom); }
+  #frame { padding-bottom:calc(var(--safe-bottom) + var(--tab-space) + 77px); }
+  #textSong { inset:calc(var(--safe-top) + 58px) 20px calc(var(--safe-bottom) + var(--tab-space) + 74px); }
+  body.controls-hidden:not(.workspace) #textSong { bottom:calc(var(--safe-bottom) + 64px); }
+  .song-settings-button { width:44px; padding:0; justify-content:center; }
+  .song-settings-button span { display:none; }
+  dialog#lyricSettings,dialog#nightSettings,dialog#focusDialog,dialog#sendDialog { width:100%; max-width:none; margin:auto 0 0; padding:22px 20px max(20px,env(safe-area-inset-bottom)); border-width:1px 0 0; border-radius:22px 22px 0 0; }
+
+  .workspace main { display:flex; flex-direction:column; gap:10px; overflow-y:auto; overscroll-behavior:contain;
+    padding:var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + var(--tab-space) + 72px) var(--safe-left); }
+  .workspace main > header { order:-1; z-index:4; }
+  .workspace footer::before { content:""; position:fixed; z-index:-1; inset:auto 0 0; height:calc(var(--safe-bottom) + var(--tab-space) + 76px); background:linear-gradient(transparent,#101418 26%); }
+  .workspace main > header,.workspace .stage,.workspace #deckHome,.workspace .obs-transport,.workspace .obs-bank { flex:none; }
+  .workspace header .display-tools { margin-left:auto; }
+  .workspace .stage { position:relative; inset:auto; height:212px; border-radius:16px; }
+  .workspace #deckHome { height:330px; border-radius:16px; }
+  .workspace .obs-list { overflow:visible; }
+  .workspace #detailBody .obs-scene { font-size:15px; padding:6px 10px; gap:10px; }
+  .workspace .obs-source { font-size:15px; padding:8px 10px 10px; }
+  .workspace #detailBody .source-mute { min-width:60px; font-size:13px; }
+  .workspace footer { position:fixed; left:var(--safe-left); right:var(--safe-right); bottom:calc(var(--safe-bottom) + var(--tab-space)); }
+  .workspace .controls button { min-width:50px; }
+}
+/* Phones on their side: playback stays in a column on the right and never covers content. */
+@media (max-height:480px) and (orientation:landscape) {
+  :root { --side-space:68px; }
+  #previewNight { width:44px; padding:0; justify-content:center; }
+  #previewNight span { display:none; }
+  #viewModes button { min-height:40px; }
+  #textSong { inset:calc(var(--safe-top) + 56px) calc(var(--safe-right) + var(--side-space)) 8px var(--safe-left); max-width:none; margin:0; }
+  #textSong .song-heading { align-items:center; }
+  #textSong .song-heading > div { display:flex; align-items:baseline; gap:12px; }
+  #textSong h1 { font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #songArtist { flex:none; margin:0; font-size:14px; }
+  body.controls-hidden:not(.workspace) #textSong { inset:var(--safe-top) calc(var(--safe-right) + 64px) 8px var(--safe-left); }
+  #deck { padding-inline:var(--safe-left) calc(var(--safe-right) + var(--side-space)); }
+  .obs-mode #deck { padding:0; }
+  .obs-mode #deck { overflow-y:auto; }
+  #deckHome.compact-deck { position:relative; grid-template-rows:auto minmax(0,1fr); }
+  #deckHome.compact-deck #deckNavigation { position:absolute; top:0; right:54px; }
+
+  .workspace main { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto 206px max-content; gap:8px; overflow-y:auto; overscroll-behavior:contain;
+    padding:var(--safe-top) calc(var(--safe-right) + var(--side-space)) 10px var(--safe-left); }
+  .workspace main > header { flex-wrap:nowrap; }
+  .workspace .stage,.workspace #deckHome { grid-area:2/1/3/2; border-radius:14px; }
+  .workspace .obs-transport { grid-area:2/2/3/3; }
+  .workspace .obs-bank { min-height:max-content; }
+  .workspace .obs-bank:first-child { grid-area:3/1/4/2; }
+  .workspace .obs-bank:last-child { grid-area:3/2/4/3; }
+  .workspace .obs-list { overflow:visible; }
+  .workspace .deck-heading { padding-right:0; }
+  .workspace #deckHome.compact-deck #deckNavigation { top:8px; right:8px; }
+  .workspace footer { position:fixed; inset:auto var(--safe-right) var(--safe-bottom) auto; align-items:flex-end; }
+  .workspace footer > .controls { flex-direction:column; }
+  .workspace .controls button { padding:0; }
+  .workspace #feedback { right:0; width:max-content; max-width:70vw; }
+}
+
 </style>
 </head>
 <body>
@@ -479,6 +575,9 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
 <button type="button" class="deck-tile" id="pet" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round"><path d="M4 11V4l5 3a12 12 0 0 1 6 0l5-3v7c2 7-2 10-8 10s-10-3-8-10z"/><path d="M8 12h1m6 0h1m-5 3 1 1 1-1"/></svg><span class="tile-copy"><span class="tile-name" id="petName">桌面小貓</span></span></button>
 <button type="button" class="deck-tile" id="pet-pat" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/></svg><span class="tile-copy"><span class="tile-name">摸摸小貓</span></span></button>
 <button type="button" class="deck-tile" id="awake" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9h2a3 3 0 0 1 0 6h-2M4 21h14M7 3v2m4-3v3"/></svg><span class="tile-copy"><span class="tile-name">保持喚醒</span></span></button>
+<button type="button" class="deck-tile" id="send-text" hidden disabled aria-haspopup="dialog" aria-controls="sendDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4a3 3 0 0 1 6 0M12 9v7m-2.7-2.7L12 16l2.7-2.7"/></svg><span class="tile-copy"><span class="tile-name">傳文字到 Mac</span></span></button>
+<button type="button" class="deck-tile" id="volume-mute" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zm13 0 5 6m0-6-5 6"/></svg><span class="tile-copy"><span class="tile-name" id="muteName">靜音</span></span></button>
+<button type="button" class="deck-tile" id="display-sleep" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6m-3-4v4M14.5 11.5a3.2 3.2 0 1 1-3.4-4 2.7 2.7 0 0 0 3.4 4z"/></svg><span class="tile-copy"><span class="tile-name">關閉 Mac 螢幕</span></span></button>
 <button type="button" class="deck-tile" id="focusOpen" aria-haspopup="dialog" aria-controls="focusDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m2 4 2-2"/></svg><span class="tile-copy"><span class="tile-name" id="focusName">專注計時</span></span></button>
  </div><p id="deckEmpty" class="deck-empty" hidden>目前沒有可用的快捷操作。</p>
  <section id="favoriteLaunches" aria-labelledby="favoriteHeading" hidden>
@@ -558,6 +657,14 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     <button>完成</button>
   </form>
 </dialog>
+<dialog id="sendDialog" aria-labelledby="sendTitle">
+  <form method="dialog">
+    <h2 id="sendTitle">傳文字到 Mac</h2>
+    <textarea id="sendText" rows="4" placeholder="輸入或貼上文字、網址" aria-label="要傳到 Mac 的文字" aria-describedby="sendStatus"></textarea>
+    <p id="sendStatus" role="status"></p>
+    <div class="send-actions"><button id="sendClose">關閉</button><button type="button" id="sendOpen" hidden>在 Mac 開啟網址</button><button type="button" id="sendCopy" disabled>放進 Mac 剪貼簿</button></div>
+  </form>
+</dialog>
 <dialog id="focusDialog" aria-labelledby="focusTitle">
   <div class="focus-heading"><h2 id="focusTitle">專注計時</h2><button type="button" id="focusClose" aria-label="關閉計時器視窗">關閉</button></div>
   <div class="focus-modes" role="group" aria-label="計時模式">
@@ -594,7 +701,13 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     </button>
   </div>
 </footer>
-<form id="pairAgain" hidden><input id="pairLink" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Mac 的 iPad 配對連結" placeholder="貼上 Mac 的 iPad 配對連結"><button type="submit">配對</button></form>
+<form id="pairAgain" aria-labelledby="pairTitle" novalidate hidden>
+  <h1 id="pairTitle">連接你的 Mac</h1>
+  <p id="pairHelp">在 Mac 選單列打開 GlimmerCue，選「配對手機或平板…」，再輸入畫面上的 6 位數代碼。</p>
+  <input id="pairCode" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="000000" aria-label="6 位數配對代碼" aria-describedby="pairHelp pairStatus">
+  <button type="submit" id="pairSubmit">連接</button>
+  <p id="pairStatus" role="status"></p>
+</form>
 </main>
 <script src="/night-street.js"></script>
 <script>
@@ -604,7 +717,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   const frame = el('frame'), ambient = el('ambient'), lyrics = el('lyrics'), badge = el('connection');
   const microphone = el('mic'), feedback = el('message'), fullscreen = el('fullscreen');
   const stage = document.querySelector('.stage'), player = document.querySelector('main');
-  const deckActions = ['downloads','focusOpen','awake','volume-down','volume-up','discord','obs','pet','pet-pat'];
+  const deckActions = ['downloads','send-text','focusOpen','awake','volume-down','volume-up','volume-mute','discord','obs','display-sleep','pet','pet-pat'];
+  const phonePortrait=matchMedia('(max-width:600px) and (orientation:portrait)'), phoneLandscape=matchMedia('(max-height:480px) and (orientation:landscape)');
   const orderKey = 'macHelperShortcutOrder';
   let shortcutOrder = readShortcutOrder(), editingOrder = false, selectedShortcut = '';
   let deckTab = 'common', deckPage = 0, pageCapacity = 1;
@@ -627,9 +741,9 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const area=el('deckStage').getBoundingClientRect(), home=el('deckHome');
     const compact=home.clientWidth<600 || home.clientHeight<320;
     home.classList.toggle('compact-deck',compact);
-    const gap=compact?8:12, minHeight=area.height<180?52:compact?94:110;
+    const gap=compact?8:12, minHeight=area.height<180?52:phonePortrait.matches?68:compact?94:110;
     let columns=Math.min(4,Math.max(2,Math.floor((area.width+gap)/((compact?116:174)+gap))));
-    let rows=Math.min(3,Math.max(1,Math.floor((area.height+gap)/(minHeight+gap))));
+    let rows=Math.min(phonePortrait.matches?5:3,Math.max(1,Math.floor((area.height+gap)/(minHeight+gap))));
     const entries=deckEntries();
     if (columns>=3 && ((rows===3 && entries.length===9) || (rows>=2 && entries.length>4 && entries.length<=6))) columns=3;
     if (deckTab==='common') rows=Math.min(rows,Math.max(1,Math.ceil(entries.length/columns)));
@@ -658,7 +772,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   function layoutDeck() {
     const header=document.querySelector('main > header'), footer=document.querySelector('main > footer');
     player.style.setProperty('--deck-top',Math.ceil(header.getBoundingClientRect().bottom+18)+'px');
-    player.style.setProperty('--deck-bottom',Math.ceil(innerHeight-footer.getBoundingClientRect().top+18)+'px');
+    // A phone in landscape keeps playback controls beside the tiles, not below them.
+    player.style.setProperty('--deck-bottom',(phoneLandscape.matches?10:Math.ceil(innerHeight-footer.getBoundingClientRect().top+(phonePortrait.matches?10:18)))+'px');
     renderDeckPage();
   }
   const deckObserver=new ResizeObserver(layoutDeck);
@@ -712,7 +827,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   el('orderEarlier').addEventListener('click',()=>moveShortcut(-1));
   el('orderLater').addEventListener('click',()=>moveShortcut(1));
-  el('resetOrder').addEventListener('click',()=>{shortcutOrder=[...deckActions.filter(id=>id!=='focusOpen')];saveShortcutOrder('已還原預設順序。');});
+  el('resetOrder').addEventListener('click',()=>{shortcutOrder=[...deckActions];saveShortcutOrder('已還原預設順序。');});
   function turnDeckPage(distance) {
     deckPage+=distance;renderDeckPage();
     const pageButtons=deckEntries().filter(button=>!button.classList.contains('deck-page-hidden'));
@@ -748,7 +863,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   window.addEventListener('pad-idle',event=>{if(event.detail===true && editingOrder){editingOrder=false;updateOrderEditor();}});
   applyShortcutOrder();
   const actions = ['previous','playpause', 'next', 'mic', 'discord-deafen', ...deckActions.filter(id=>id!=='focusOpen')];
-  const actionDone = {downloads:'已開啟下載項目。',discord:'已開啟 Discord。','volume-down':'已調低音量。','volume-up':'已調高音量。','pet-pat':'已摸摸桌面小貓。'};
+  const actionDone = {downloads:'已開啟下載項目。',discord:'已開啟 Discord。','volume-down':'已調低音量。','volume-up':'已調高音量。','display-sleep':'已關閉 Mac 螢幕。','pet-pat':'已摸摸桌面小貓。'};
   const modes = [...document.querySelectorAll('#viewModes button')];
   const cooldownKey = 'macHelperCooldown';
   let mode = location.pathname==='/deck' ? 'deck' : 'auto', showingDeck = false, lyricsVisible=true, cooldownUntil = 0;
@@ -916,7 +1031,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     const showLyrics=!deck || (workspace && !shortcuts);
     const nextDetail=paired && (workspace || mode==='obs') ? 'obs' : paired && mode==='deck' && ['discord','awake'].includes(activeDetail) ? activeDetail : '';
     const advertised=Array.isArray(state?.deckActions)?state.deckActions:[];
-    document.body.classList.toggle('workspace',workspace);
+    document.body.classList.toggle('workspace',workspace);document.body.classList.toggle('unpaired',!paired);
     showingDeck=deck;
     if (nextDetail!==activeDetail) setDetail(nextDetail);
     positionDetailHead(workspace);
@@ -936,6 +1051,8 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     write(el('obsTileLabel'),obsRunning?'OBS 錄影控制':Date.now()<obsLaunchUntil?'正在開啟 OBS…':'開啟 OBS');
     for(const id of deckActions)visible(el(id),(id==='focusOpen' || advertised.includes(id)) && (id!=='pet-pat' || state?.petEnabled===true));
     el('deckEmpty').hidden=deckActions.some(id=>!el(id).hidden) || deckTab!=='common';
+    write(el('muteName'),state?.volumeMuted?'解除靜音':'靜音');
+    el('volume-mute').setAttribute('aria-pressed',String(state?.volumeMuted===true));
     const petKnown=typeof state?.petEnabled==='boolean';
     write(el('petName'),petKnown?(state.petEnabled?'隱藏桌面小貓':'顯示桌面小貓'):'桌面小貓');
     if(petKnown)el('pet').setAttribute('aria-pressed',String(state.petEnabled));
@@ -983,7 +1100,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     stale:'麥克風狀態剛剛改變，請確認後再按。',
     unconfirmed:'指令已送出，正在確認 Discord 的狀態。',
     unknown:'暫時讀不到 Discord 的麥克風。請按「重新連接麥克風」再試一次。',
-    offline:'請先在 Mac 開啟 Discord。', permission:'請在 Mac 允許 GlimmerCue使用「輔助使用」。',
+    offline:'請先在 Mac 開啟 Discord。', permission:'請在 Mac 允許 GlimmerCue 使用「輔助使用」。',
     dialogOpen:'請先關閉 Discord 的設定或對話框，再按「重新連接麥克風」。',
     busy:'上一個操作仍在處理。'
   };
@@ -1450,7 +1567,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   }
   function usePairing(next) {
     pause(); token = next; pendingFragment = false; failures = 0;
-    el('pairAgain').hidden = true; say('');
+    el('pairAgain').hidden = true; el('pairCode').blur(); lyrics.textContent='正在連接 Mac…'; say('');
     updateView();
     resume();
   }
@@ -1463,7 +1580,9 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     pause(); token = ''; songCache.clear(); updateView();
     el('pairAgain').hidden = false;
     status(rejected ? '配對已失效' : '尚未配對',false);
-    lyrics.textContent = '請掃描 GlimmerCue目前的配對碼。';
+    lyrics.textContent = '';
+    el('pairCode').value='';
+    write(el('pairStatus'),rejected?'先前的配對已失效，請重新配對。':'');
     reveal(); controls();
   }
   function fetchOptions(method, controller, expected = '') {
@@ -1541,6 +1660,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     if (!window.nightStreet || asleep || sending || document.hidden) return false;
     if (nightSettings.open) nightSettings.close();
     if (el('lyricSettings').open) el('lyricSettings').close();
+    if (el('sendDialog').open) el('sendDialog').close();
     asleep = true; previewingNight = preview;
     if (preview) {
       generation++; clearTimeout(timer); cancelPoll();
@@ -1560,7 +1680,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   function maybeSleep(playback) {
     if (playback === 'playing') lastActivity = performance.now();
     const delay=Number(nightDelay.value)*60000;
-    if (!token || !delay || nightSettings.open || el('lyricSettings').open || performance.now()-lastActivity < delay || (activeDetail==='obs' && (mode==='obs' || ['recording','paused'].includes(detailData?.record)))) return false;
+    if (!token || !delay || nightSettings.open || el('lyricSettings').open || el('sendDialog').open || performance.now()-lastActivity < delay || (activeDetail==='obs' && (mode==='obs' || ['recording','paused'].includes(detailData?.record)))) return false;
     return enterNight(false);
   }
   async function poll() {
@@ -1626,7 +1746,7 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   const recordNames = {'obs-record-start':'開始錄影','obs-record-stop':'停止錄影',
     'obs-record-pause':'暫停錄影','obs-record-resume':'繼續錄影'};
   const recordStates = {idle:'尚未錄影',recording:'錄影中',paused:'錄影已暫停',unknown:'無法確認錄影狀態'};
-  const obsStates = {offline:'請展開 OBS 主視窗。也可以在 GlimmerCue的 OBS 連線設定使用 WebSocket。',permission:'請在 GlimmerCue確認 OBS WebSocket 密碼。',
+  const obsStates = {offline:'請展開 OBS 主視窗。也可以在 GlimmerCue 的 OBS 連線設定使用 WebSocket。',permission:'請在 GlimmerCue 確認 OBS WebSocket 密碼。',
     unavailable:'目前的 OBS 連線無法提供這些操作。'};
   let levelTimer, levelRequest, obsClockTimer, meterInputs=[], levelStatus='waiting';
   let meterObserver, meterVisible=true;
@@ -1957,9 +2077,10 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
   async function command(id,launchObs=false,controlState='') {
     controls();
     if (el(id).disabled || sending || !state || !token) return;
+    if (id==='send-text') {openSend();return;}
     if (id==='awake') {chooseMode('deck');setDetail(id);schedule(0);return;}
     if (id === 'obs' && !launchObs && state.obsRunning===true) { chooseMode('obs'); return; }
-    const action = id==='mic' && state.mic==='unknown' ? 'mic-reconnect' : id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id;
+    const action = id==='mic' && state.mic==='unknown' ? 'mic-reconnect' : id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id==='volume-mute' && state.volumeMuted ? 'volume-unmute' : id;
     const expected = action === 'mic' ? state.mic : '';
     const navigationAtPress = navigationVersion;
     const run = generation;
@@ -1991,6 +2112,43 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     }
   }
   function reveal() { document.body.classList.remove('controls-hidden'); clearTimeout(hideTimer); }
+  const sendDialog=el('sendDialog'), sendText=el('sendText');
+  // The whole message travels in one request header, so the encoded size is what counts.
+  const sendLimit=12000;
+  function encodedText() {
+    try { return encodeURIComponent(sendText.value); } catch { return ''; }
+  }
+  function updateSend() {
+    const text=sendText.value.trim(), long=encodedText().length>sendLimit, busy=sending || !hasFreshState();
+    let link=false;
+    try { link=/^https?:\/\/\S+$/i.test(text) && !!new URL(text).host; } catch {}
+    el('sendCopy').disabled=busy || !text || long;
+    el('sendOpen').disabled=busy || long;
+    visible(el('sendOpen'),link);
+    if (long) write(el('sendStatus'),'文字太長，請分段傳送。');
+  }
+  function openSend() {
+    write(el('sendStatus'),'');updateSend();sendDialog.showModal();sendText.focus();
+  }
+  async function sendToMac(action,done) {
+    updateSend();
+    if (el('sendCopy').disabled) return;
+    const run=generation,sent=sendText.value;
+    commandSequence++;sending=true;controls();updateSend();write(el('sendStatus'),'正在傳送…');
+    try {
+      const reply=await request('/action/'+action,'POST','',encodedText());
+      if (run!==generation) return;
+      if (reply.code===401) {sendDialog.close();needPair();return;}
+      if (reply.code===429) {write(el('sendStatus'),'請稍候 '+backOff(reply.retry)+' 秒再傳。');return;}
+      write(el('sendStatus'),reply.code===200?done:'Mac 沒有收下這段文字，請再試一次。');
+      if (reply.code===200 && sendText.value===sent) sendText.value='';
+    } catch {write(el('sendStatus'),'尚未確認傳送結果，請查看 Mac。');}
+    finally {sending=false;commandSequence++;controls();updateSend();schedule(0);}
+  }
+  sendText.addEventListener('input',()=>{write(el('sendStatus'),'');updateSend();});
+  el('sendCopy').addEventListener('click',()=>sendToMac('send-text','已放進 Mac 剪貼簿，按 ⌘V 貼上。'));
+  el('sendOpen').addEventListener('click',()=>sendToMac('open-link','已在 Mac 開啟網址。'));
+  sendDialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
   const nativeFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
   const standalone = () => navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
   function cinema(active) {
@@ -2019,6 +2177,11 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
       try { await enter.call(player); cinema(true); return; } catch {}
     }
     el('fullscreenHint').hidden = false; cinema(true);
+    setTimeout(()=>{
+      if (el('fullscreenHint').hidden) return;
+      el('fullscreenHint').hidden=true;
+      if (document.body.classList.contains('cinema')) cinema(true);
+    },6000);
   }
   fullscreen.addEventListener('click',toggleFull);
   for (const e of ['fullscreenchange','webkitfullscreenchange']) document.addEventListener(e,() => cinema(nativeFull()));
@@ -2078,17 +2241,41 @@ body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:
     if (latest && latest !== token) usePairing(latest);
     else if (!latest && token && (event.oldValue === token || event.key === null)) needPair();
   });
-  el('pairAgain').addEventListener('submit',event => {
-    event.preventDefault();
-    let link;
-    try { link = new URL(el('pairLink').value.trim()); } catch {}
-    el('pairLink').value = '';
-    if (!link || link.origin !== location.origin || !/^#[0-9a-f]{64}$/i.test(link.hash)) {
-      say('請貼上這台 Mac 目前的配對連結，或掃描最新配對碼。'); return;
-    }
-    const next = link.hash.slice(1);
-    rememberPairing(next); usePairing(next);
+  const pairCode=el('pairCode');
+  let pairing=false;
+  function acceptPairing(value) {
+    pairCode.value='';write(el('pairStatus'),'');
+    const next=value.toLowerCase();
+    rememberPairing(next);usePairing(next);
+  }
+  async function submitCode() {
+    const code=pairCode.value;
+    if (pairing) return;
+    if (!/^[0-9]{6}$/.test(code)) {write(el('pairStatus'),'請輸入完整的 6 位數代碼。');return;}
+    pairing=true;el('pairSubmit').disabled=true;write(el('pairStatus'),'正在連接…');
+    const controller=new AbortController(),cancel=setTimeout(()=>controller.abort(),6000);
+    try {
+      const response=await fetch('/pair',{method:'POST',headers:{'X-Pair-Code':code},cache:'no-store',mode:'same-origin',
+        referrerPolicy:'same-origin',credentials:'omit',redirect:'error',signal:controller.signal});
+      const data=(response.headers.get('Content-Type') || '').startsWith('application/json')?await response.json():null;
+      if (token) return; // Another tab finished pairing while this request was running.
+      if (response.status===200 && validPairing(data?.key)) {acceptPairing(data.key);return;}
+      pairCode.value='';
+      write(el('pairStatus'),data?.code==='wrongCode'?'代碼不正確，還可以再試 '+data.remaining+' 次。'
+        :data?.code==='noCode'?'代碼已失效。請在 Mac 重新顯示 6 位數代碼。':'暫時無法配對，請重新整理後再試。');
+      pairCode.focus();
+    } catch {write(el('pairStatus'),'連不上 Mac。請確認兩台裝置在同一個 Wi-Fi。');}
+    finally {clearTimeout(cancel);pairing=false;el('pairSubmit').disabled=false;}
+  }
+  pairCode.addEventListener('input',()=>{
+    // A pasted pairing link still works, including one copied under the Mac's other address.
+    const link=pairCode.value.match(/#([0-9a-f]{64})\s*$/i);
+    if (link) {acceptPairing(link[1]);return;}
+    pairCode.value=pairCode.value.normalize('NFKC').replace(/[^0-9]/g,'').slice(0,6);
+    if (pairCode.value) write(el('pairStatus'),'');
+    if (pairCode.value.length===6) submitCode();
   });
+  el('pairAgain').addEventListener('submit',event=>{event.preventDefault();submitCode();});
   updateView();
   if (!token) needPair(); else { controls(); schedule(0); }
   if (previewOnOpen) enterNight(true);

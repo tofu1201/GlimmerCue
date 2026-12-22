@@ -121,14 +121,15 @@ private struct HelperMenu: View {
     var body: some View {
         Button("打開 GlimmerCue") { showWindow() }
         if let url = server.url {
-            Button("顯示 iPad 配對碼") {
+            Button("配對手機或平板…") {
+                server.offerPasscode()
                 page = .pad
                 showWindow()
             }
-            Button("複製 iPad 配對連結") {
+            Button("複製配對連結") {
                 copyLink(url)
             }
-            Button("複製 iPad 快捷頁連結") {
+            Button("複製快捷頁連結") {
                 if var link = URLComponents(url: url, resolvingAgainstBaseURL: false) {
                     link.path = "/deck"
                     if let shortcutURL = link.url { copyLink(shortcutURL) }

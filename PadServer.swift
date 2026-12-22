@@ -64,6 +64,8 @@ final class PadServer: ObservableObject {
     @Published private(set) var running = false
     @Published private(set) var message = ""
     @Published private(set) var contacted = false
+    @Published private(set) var passcode: PairingPasscode?
+    private var passcodeExpiry: Task<Void, Never>?
     private var listener: NWListener?
     private var clients: [UUID: NWConnection] = [:]
     private struct StreamClient {
@@ -103,6 +105,52 @@ final class PadServer: ObservableObject {
         self.pairingDirectory = pairingDirectory
         self.availableLinks = availableLinks
         self.networkID = networkID
+    }
+
+    // The address people can type by hand, without the secret in the link's fragment.
+    var typedAddress: String? {
+        guard let host = url?.host, let port = url?.port else { return nil }
+        return "http://\(host):\(port)"
+    }
+
+    var numericAddress: String? {
+        guard let ip = address?.ip, let port = url?.port else { return nil }
+        return "http://\(ip):\(port)"
+    }
+
+    func offerPasscode() {
+        guard running else { return }
+        withdrawPasscode()
+        passcode = PairingPasscode()
+        passcodeExpiry = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(PairingPasscode.lifetime)) } catch { return }
+            self?.withdrawPasscode()
+        }
+    }
+
+    func withdrawPasscode() {
+        passcodeExpiry?.cancel()
+        passcodeExpiry = nil
+        passcode = nil
+    }
+
+    private func pair(with guess: String?) -> PadResponse {
+        guard let guess, guess.utf8.count == 6, guess.utf8.allSatisfy({ (48...57).contains($0) }) else { return PadResponse(400) }
+        guard var current = passcode else { return .json(["code": "noCode"], status: 409) }
+        let outcome = current.attempt(guess)
+        switch outcome {
+        case .accepted:
+            contacted = true
+            message = "已配對新裝置"
+            return .json(["key": token])
+        case .wrong(let remaining):
+            passcode = current
+            return .json(["code": "wrongCode", "remaining": remaining], status: 403)
+        case .unavailable:
+            withdrawPasscode()
+            message = "代碼已失效，請重新產生。"
+            return .json(["code": "noCode"], status: 409)
+        }
     }
 
     func start(on link: PadAddress) {
@@ -249,7 +297,7 @@ final class PadServer: ObservableObject {
                                 self.url = URL(string: "http://\(name):\(pairing.port)/#\(pairing.key)")
                             }
                         }
-                        self.message = "等待 iPad 連線"
+                        self.message = "等待裝置連線"
                     case .failed, .cancelled, .waiting:
                         self.resetTransport()
                         self.message = "正在原本的區域網路位址重試連線…"
@@ -304,6 +352,7 @@ final class PadServer: ObservableObject {
         powerObservers.removeAll()
         asleep = false
         manuallyConfirmed = nil
+        withdrawPasscode()
         resetTransport()
         running = false
         pairing = nil
@@ -400,6 +449,10 @@ final class PadServer: ObservableObject {
                   let js = try? Data(contentsOf: resource) else { return PadResponse(404) }
             return PadResponse(200, "text/javascript; charset=utf-8", js)
         }
+        if method == "POST", path == "/pair" {
+            guard fields["origin"]?.lowercased() == "http://\(host)", !token.isEmpty else { return PadResponse(403) }
+            return pair(with: fields["x-pair-code"])
+        }
         guard !token.isEmpty, fields["authorization"] == "Bearer " + token else { return PadResponse(401) }
         if let origin = fields["origin"], origin.lowercased() != "http://\(host)" { return PadResponse(403) }
         if method == "GET", path == "/stream" {
@@ -419,6 +472,7 @@ final class PadServer: ObservableObject {
                                  "/action/obs-record-start", "/action/obs-record-stop", "/action/obs-record-pause", "/action/obs-record-resume",
                                  "/action/obs-scene", "/action/obs-audio-mute", "/action/obs-audio-unmute", "/action/discord-deafen",
                                  "/action/pet-show", "/action/pet-hide", "/action/pet-pat", "/action/volume-down", "/action/volume-up",
+                                 "/action/volume-mute", "/action/volume-unmute", "/action/display-sleep", "/action/send-text", "/action/open-link",
                                  "/action/open-favorite", "/action/open-group", "/action/awake-start", "/action/awake-stop"].contains(path)
         else { return PadResponse(404) }
         guard !actionBusy else { return PadResponse(409) }

@@ -144,12 +144,16 @@ final class PadSession: ObservableObject {
                 let playback = await deck.playbackForViewer()
                 var actions = ["downloads", "discord", "obs", "pet", "awake"]
                 if pet.isEnabled { actions.append("pet-pat") }
+                actions += ["send-text", "display-sleep"]
                 if deck.canAdjustVolume { actions += ["volume-down", "volume-up"] }
+                let muted = deck.outputMuted
+                if muted != nil { actions.append("volume-mute") }
                 var info: [String: Any] = ["mic": mic.read(), "lyrics": source.notice,
                                           "hasFrame": source.latestJPEG != nil,
                                           "playback": playback, "deckActions": actions, "petEnabled": pet.isEnabled,
                                           "lyricMode": shareVideo ? "video" : "text"]
                 info["micReason"] = mic.diagnostic
+                if let muted { info["volumeMuted"] = muted }
                 let obsRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty
                 info["obsRunning"] = obsRunning
                 info["favoritesRevision"] = favorites.revision
@@ -248,6 +252,12 @@ final class PadSession: ObservableObject {
                       let id = String(parts[1]).removingPercentEncoding, !id.isEmpty else { return PadResponse(400) }
                 let code = await deck.seek(trackID: id, to: seconds)
                 return .json(["code": code], status: code == "ok" ? 200 : 409)
+            case "/action/send-text":
+                guard let text = SharedText.decode(expected) else { return PadResponse(400) }
+                return PadResponse(SharedText.copy(text) ? 200 : 409)
+            case "/action/open-link":
+                guard let text = SharedText.decode(expected), let link = SharedText.webLink(text) else { return PadResponse(400) }
+                return PadResponse(NSWorkspace.shared.open(link) ? 200 : 409)
             case "/action/playpause", "/action/previous", "/action/next":
                 guard let action = PlayerTransport(rawValue: String(path.dropFirst("/action/".count))) else { return PadResponse(400) }
                 if let expected, MusicPlayer(rawValue: expected) == nil { return PadResponse(400) }
@@ -256,7 +266,8 @@ final class PadSession: ObservableObject {
                 return PadResponse(code == "ok" ? 200 : 409, "application/json", data)
             case "/action/obs" where !NSRunningApplication.runningApplications(withBundleIdentifier: "com.obsproject.obs-studio").isEmpty:
                 return PadResponse(200)
-            case "/action/downloads", "/action/discord", "/action/obs", "/action/volume-up", "/action/volume-down":
+            case "/action/downloads", "/action/discord", "/action/obs", "/action/volume-up", "/action/volume-down",
+                 "/action/volume-mute", "/action/volume-unmute", "/action/display-sleep":
                 let ok = await deck.perform(String(path.dropFirst("/action/".count)))
                 return PadResponse(ok ? 200 : 409)
             default:
@@ -322,6 +333,21 @@ struct PadPane: View {
                 Label("iPad 控制板", systemImage: "ipad.landscape").font(.title2.bold())
                 Text("自動模式在播放時顯示歌詞，暫停時顯示快捷鍵。開啟 OBS 時，錄影控制和音訊混音器會出現在同一頁。")
                     .foregroundStyle(.secondary)
+                pairingSection
+                if server.running {
+                    HStack(spacing: 8) {
+                        if session.loginStatus == .enabled {
+                            Label("登入 Mac 後會自動連線；關閉視窗後仍可使用。", systemImage: "checkmark.circle")
+                        } else if session.loginStatus == .requiresApproval {
+                            Text("登入時啟動需要 macOS 允許。")
+                            Button("打開登入項目") { SMAppService.openSystemSettingsLoginItems() }
+                        } else {
+                            Button("登入時自動開啟控制板") { session.enableLogin() }
+                            if !session.loginFailure.isEmpty { Text(session.loginFailure).foregroundStyle(.secondary) }
+                        }
+                    }.font(.caption)
+                }
+                Divider()
                 GroupBox {
                     VStack(alignment: .leading, spacing: 9) {
                         Picker("歌詞來源", selection: Binding(get: { session.shareVideo }, set: { session.selectVideo($0) })) {
@@ -392,60 +418,6 @@ struct PadPane: View {
                 if !micStatus.isEmpty { Text(micStatus).font(.caption).foregroundStyle(.secondary) }
                 LaunchFavoritesSettings(favorites: session.favorites)
                 OBSSettings(controls: session.obs)
-                Divider()
-                if let url = server.url {
-                    HStack(alignment: .center, spacing: 14) {
-                        PairingCode(url: url)
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(server.message).font(.headline)
-                            Text("用 iPad 掃碼配對。Safari 會記住這台 Mac，回到同一個區域網路就能重新連線。")
-                            Button(copied ? "已複製連結" : "複製 iPad 配對連結") {
-                                let board = NSPasteboard.general
-                                board.clearContents()
-                                board.setString(url.absoluteString, forType: .string)
-                                copied = true
-                            }
-                            Button("停止控制板並取消配對") { session.stop(); copied = false }
-                        }
-                    }
-                } else {
-                    HStack {
-                        if links.count > 1 {
-                            Picker("Mac 位址", selection: $selected) {
-                                ForEach(links) { Text($0.ip).tag($0.ip) }
-                            }.frame(maxWidth: 275).disabled(server.running)
-                        }
-                        if server.running {
-                            Button("停止控制板並取消配對") { session.stop() }
-                        } else {
-                            Button("顯示 iPad 配對碼") {
-                                if let link = links.first(where: { $0.ip == selected }) {
-                                    copied = false
-                                    session.start(on: link)
-                                }
-                            }.buttonStyle(.borderedProminent).disabled(links.isEmpty)
-                            Button("更新網路") { refreshLinks() }
-                        }
-                    }
-                    if links.isEmpty {
-                        Text("請先讓 Mac 和 iPad 連上同一個 Wi-Fi 或區域網路。")
-                    } else if !server.message.isEmpty {
-                        Text(server.message).foregroundStyle(.secondary)
-                    }
-                }
-                if server.running {
-                    HStack(spacing: 8) {
-                        if session.loginStatus == .enabled {
-                            Label("登入 Mac 後會自動連線；關閉視窗後仍可使用。", systemImage: "checkmark.circle")
-                        } else if session.loginStatus == .requiresApproval {
-                            Text("登入時啟動需要 macOS 允許。")
-                            Button("打開登入項目") { SMAppService.openSystemSettingsLoginItems() }
-                        } else {
-                            Button("登入時自動開啟控制板") { session.enableLogin() }
-                            if !session.loginFailure.isEmpty { Text(session.loginFailure).foregroundStyle(.secondary) }
-                        }
-                    }.font(.caption)
-                }
                 Text("配對裝置可以操作播放、Discord 麥克風和 Mac 快捷鍵。請在信任的 Wi-Fi 使用。停止控制板後，配對連結即失效。")
                     .font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading)
@@ -459,6 +431,77 @@ struct PadPane: View {
         }
     }
 
+    @ViewBuilder private var pairingSection: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 10) {
+                if let url = server.url {
+                    HStack(alignment: .top, spacing: 18) {
+                        VStack(spacing: 6) {
+                            PairingCode(url: url)
+                            Text("用相機掃描").font(.caption).foregroundStyle(.secondary)
+                        }
+                        VStack(alignment: .leading, spacing: 9) {
+                            Text(server.message).font(.headline)
+                            if let passcode = server.passcode {
+                                Text("或在手機、平板的瀏覽器開啟這個網址，再輸入代碼：")
+                                Text(server.typedAddress ?? "").font(.body.monospaced()).textSelection(.enabled)
+                                Text(passcode.formatted).font(.system(size: 38, weight: .semibold, design: .monospaced))
+                                    .accessibilityLabel("配對代碼 " + passcode.value.map(String.init).joined(separator: " "))
+                                HStack(spacing: 4) {
+                                    Text(timerInterval: passcode.created...passcode.expires, countsDown: true).monospacedDigit()
+                                    Text("後失效")
+                                    Button("換一組") { server.offerPasscode() }.buttonStyle(.link)
+                                }.font(.caption).foregroundStyle(.secondary)
+                                if let numeric = server.numericAddress, numeric != server.typedAddress {
+                                    Text("打不開時改用 \(numeric)").font(.caption).foregroundStyle(.secondary).textSelection(.enabled)
+                                }
+                            } else {
+                                Text("不方便掃碼，或已加入主畫面？改用 6 位數代碼，不必複製連結。")
+                                Button("顯示 6 位數代碼") { server.offerPasscode() }.buttonStyle(.borderedProminent)
+                            }
+                        }.fixedSize(horizontal: false, vertical: true)
+                    }
+                    HStack {
+                        ShareLink(item: url) { Label("AirDrop 或分享…", systemImage: "square.and.arrow.up") }
+                        Button(copied ? "已複製連結" : "複製配對連結") {
+                            let board = NSPasteboard.general
+                            board.clearContents()
+                            board.setString(url.absoluteString, forType: .string)
+                            copied = true
+                        }
+                        Spacer()
+                        Button("停止控制板並取消配對") { session.stop(); copied = false }
+                    }
+                } else {
+                    HStack {
+                        if links.count > 1 {
+                            Picker("Mac 位址", selection: $selected) {
+                                ForEach(links) { Text($0.ip).tag($0.ip) }
+                            }.frame(maxWidth: 275).disabled(server.running)
+                        }
+                        if server.running {
+                            Button("停止控制板並取消配對") { session.stop() }
+                        } else {
+                            Button("開始配對手機或平板") {
+                                if let link = links.first(where: { $0.ip == selected }) {
+                                    copied = false
+                                    session.start(on: link)
+                                    server.offerPasscode()
+                                }
+                            }.buttonStyle(.borderedProminent).disabled(links.isEmpty)
+                            Button("更新網路") { refreshLinks() }
+                        }
+                    }
+                    if links.isEmpty {
+                        Text("請先讓 Mac 和手機或平板連上同一個 Wi-Fi 或區域網路。")
+                    } else if !server.message.isEmpty {
+                        Text(server.message).foregroundStyle(.secondary)
+                    }
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(6)
+        }
+    }
+
     private func refreshLinks() {
         links = PadAddress.localLinks()
         if !links.contains(where: { $0.ip == selected }) { selected = links.first?.ip ?? "" }
@@ -469,13 +512,13 @@ private struct PairingCode: View {
     let url: URL
     @State private var image: CGImage?
     var body: some View {
-        Group {
+        ZStack {
             if let image {
                 Image(decorative: image, scale: 1).interpolation(.none).resizable().scaledToFit()
             }
         }
-        .padding(10).frame(width: 135, height: 135).background(.white, in: RoundedRectangle(cornerRadius: 8))
-        .accessibilityLabel("iPad 配對 QR Code")
+        .padding(10).frame(width: 170, height: 170).background(.white, in: RoundedRectangle(cornerRadius: 8))
+        .accessibilityLabel("配對 QR Code")
         .task(id: url) {
             let filter = CIFilter.qrCodeGenerator()
             filter.message = Data(url.absoluteString.utf8)

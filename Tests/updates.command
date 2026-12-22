@@ -9,7 +9,7 @@ xcrun swiftc -swift-version 5 -target "$arch-apple-macos14.0" -parse-as-library 
 "$work/controls"
 node Tests/pad-controls.cjs
 xcrun swiftc -swift-version 5 -target "$arch-apple-macos14.0" -parse-as-library Tests/UpdateTests.swift \
-    PadPane.swift PadServer.swift PadPairing.swift DesktopDeck.swift DesktopPet.swift PetPlay.swift TextLyrics.swift \
+    PadPane.swift PadServer.swift PadPairing.swift PairingPasscode.swift DesktopDeck.swift DesktopPet.swift PetPlay.swift TextLyrics.swift \
     LyricsProviders.swift LyricsMatch.swift OBSControls.swift OBSLevels.swift OBSAccessibility.swift \
     OBSSettings.swift LyricsSource.swift DiscordMic.swift AwakePane.swift LaunchFavorites.swift \
     UpdateSupport.swift AppUpdater.swift PermissionsPane.swift -o "$work/tests"
