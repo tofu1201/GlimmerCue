@@ -82,6 +82,18 @@ private final class ApplicationDelegate: NSObject, NSApplicationDelegate, Observ
     }
 }
 
+// MenuBarExtra(_:image:) can leave an empty slot for a PDF outside an asset catalog,
+// so load it here. The template flag lets it follow the menu bar's appearance.
+private enum MenuMark {
+    static let image: NSImage = {
+        let mark = Bundle.main.url(forResource: "MenuMarkTemplate", withExtension: "pdf").flatMap(NSImage.init(contentsOf:))
+            ?? NSImage(systemSymbolName: "ipad.landscape", accessibilityDescription: "GlimmerCue") ?? NSImage()
+        mark.size = NSSize(width: 18, height: 18)
+        mark.isTemplate = true
+        return mark
+    }()
+}
+
 @main
 struct MacHelperApp: App {
     @NSApplicationDelegateAdaptor(ApplicationDelegate.self) private var delegate
@@ -103,8 +115,10 @@ struct MacHelperApp: App {
             }
         }
 
-        MenuBarExtra("GlimmerCue", image: "MenuMarkTemplate") {
+        MenuBarExtra {
             HelperMenu(server: delegate.pad.server, pet: delegate.pet, updater: delegate.updater, page: $page, userOpenedSettings: delegate.userOpenedSettings)
+        } label: {
+            Image(nsImage: MenuMark.image).accessibilityLabel("GlimmerCue")
         }
         .menuBarExtraStyle(.menu)
     }
