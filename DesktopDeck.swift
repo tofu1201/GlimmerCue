@@ -170,6 +170,30 @@ final class DesktopDeck: ObservableObject {
     var canAdjustVolume: Bool { DeckVolume.current() != nil }
     var outputMuted: Bool? { DeckVolume.isMuted }
 
+    func audioSnapshot() -> [String: Any] {
+        let outputs = AudioOutputs.all()
+        var info: [String: Any] = ["outputs": outputs.map { ["id": $0.uid, "name": $0.name, "active": $0.active] }]
+        var actions = outputs.count > 1 ? ["audio-output"] : []
+        // HDMI and some USB outputs leave volume to the device itself.
+        if let volume = DeckVolume.current() {
+            info["volume"] = Int((volume.value * 100).rounded())
+            actions.append("volume-set")
+        }
+        if let muted = outputMuted {
+            info["muted"] = muted
+            actions.append(muted ? "volume-unmute" : "volume-mute")
+        }
+        info["actions"] = actions
+        return info
+    }
+
+    func setVolume(percent: Int) -> Bool {
+        guard (0...100).contains(percent), let volume = DeckVolume.current() else { return false }
+        return volume.set(Float32(percent) / 100)
+    }
+
+    func selectOutput(_ uid: String) -> Bool { AudioOutputs.select(uid) }
+
     func perform(_ action: String) async -> Bool {
         switch action {
         case "downloads":
@@ -616,10 +640,59 @@ private struct DeckVolume {
 
     func adjust(by step: Float32) -> Bool {
         guard Self.outputDevice() == device else { return false }
-        var updated = min(1, max(0, value + step))
+        return set(min(1, max(0, value + step)))
+    }
+
+    func set(_ level: Float32) -> Bool {
+        var updated = level
         if updated == value { return true }
         var target = address
         return AudioObjectSetPropertyData(device, &target, 0, nil, UInt32(MemoryLayout.size(ofValue: updated)),
                                           &updated) == noErr
+    }
+}
+
+private enum AudioOutputs {
+    struct Output { let device: AudioDeviceID, uid: String, name: String, active: Bool }
+
+    private static func address(_ selector: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> AudioObjectPropertyAddress {
+        AudioObjectPropertyAddress(mSelector: selector, mScope: scope, mElement: kAudioObjectPropertyElementMain)
+    }
+
+    private static func number(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector, _ scope: AudioObjectPropertyScope = kAudioObjectPropertyScopeGlobal) -> UInt32? {
+        var target = address(selector, scope), value: UInt32 = 0, size = UInt32(MemoryLayout<UInt32>.size)
+        return AudioObjectGetPropertyData(object, &target, 0, nil, &size, &value) == noErr ? value : nil
+    }
+
+    private static func text(_ object: AudioObjectID, _ selector: AudioObjectPropertySelector) -> String? {
+        var target = address(selector), value: Unmanaged<CFString>?, size = UInt32(MemoryLayout<Unmanaged<CFString>?>.size)
+        guard AudioObjectGetPropertyData(object, &target, 0, nil, &size, &value) == noErr else { return nil }
+        return value?.takeRetainedValue() as String?
+    }
+
+    // The same outputs the Sound menu offers: visible, playable and allowed as the default.
+    static func all() -> [Output] {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var target = address(kAudioHardwarePropertyDevices), size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &target, 0, nil, &size) == noErr, size > 0 else { return [] }
+        var ids = [AudioDeviceID](repeating: 0, count: Int(size) / MemoryLayout<AudioDeviceID>.size)
+        guard AudioObjectGetPropertyData(system, &target, 0, nil, &size, &ids) == noErr else { return [] }
+        let current = number(system, kAudioHardwarePropertyDefaultOutputDevice)
+        return ids.prefix(Int(size) / MemoryLayout<AudioDeviceID>.size).compactMap { id in
+            var streams = address(kAudioDevicePropertyStreams, kAudioDevicePropertyScopeOutput), bytes: UInt32 = 0
+            guard AudioObjectGetPropertyDataSize(id, &streams, 0, nil, &bytes) == noErr, bytes > 0,
+                  number(id, kAudioDevicePropertyIsHidden) != 1,
+                  number(id, kAudioDevicePropertyDeviceCanBeDefaultDevice, kAudioDevicePropertyScopeOutput) == 1,
+                  let uid = text(id, kAudioDevicePropertyDeviceUID), let name = text(id, kAudioObjectPropertyName) else { return nil }
+            return Output(device: id, uid: uid, name: name, active: id == current)
+        }
+    }
+
+    static func select(_ uid: String) -> Bool {
+        guard let output = all().first(where: { $0.uid == uid }) else { return false }
+        if output.active { return true }
+        var target = address(kAudioHardwarePropertyDefaultOutputDevice), device = output.device
+        return AudioObjectSetPropertyData(AudioObjectID(kAudioObjectSystemObject), &target, 0, nil,
+                                          UInt32(MemoryLayout<AudioDeviceID>.size), &device) == noErr
     }
 }

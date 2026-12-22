@@ -68,6 +68,11 @@ final class PadServer: ObservableObject {
     private var passcodeExpiry: Task<Void, Never>?
     private var listener: NWListener?
     private var clients: [UUID: NWConnection] = [:]
+    // nil marks a connection that used the pairing link itself.
+    private var clientDevices: [UUID: UUID?] = [:]
+    private var seen: [UUID: Date] = [:]
+    private(set) var linkSeen = Date.distantPast
+    @Published private(set) var devices: [PadDevice] = []
     private struct StreamClient {
         var sending = true
         var lastSequence: UInt64?
@@ -134,15 +139,99 @@ final class PadServer: ObservableObject {
         passcode = nil
     }
 
-    private func pair(with guess: String?) -> PadResponse {
+    func isActive(_ device: PadDevice, at now: Date = Date()) -> Bool { now.timeIntervalSince(lastSeen(device)) < 15 }
+    func lastSeen(_ device: PadDevice) -> Date { max(device.lastSeen, seen[device.id] ?? .distantPast) }
+
+    private func keep(_ changed: PadPairing) -> Bool {
+        guard let store, (try? store.save(changed)) != nil else { return false }
+        pairing = changed
+        token = changed.key
+        devices = changed.devices ?? []
+        return true
+    }
+
+    @discardableResult
+    func renameDevice(_ id: UUID, to raw: String) -> Bool {
+        guard let name = PadDevice.cleanName(raw), var changed = pairing,
+              let index = changed.devices?.firstIndex(where: { $0.id == id }) else { return false }
+        changed.devices?[index].name = name
+        return keep(changed)
+    }
+
+    // The link is replaced too, or a removed device could pair again with its old copy.
+    @discardableResult
+    func removeDevice(_ id: UUID) -> Bool {
+        guard var changed = pairing, changed.devices?.contains(where: { $0.id == id }) == true else { return false }
+        changed.devices?.removeAll { $0.id == id }
+        guard (try? changed.replaceLinkKey()) != nil, keep(changed) else { return false }
+        seen[id] = nil
+        withdrawPasscode()
+        if let url, var parts = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            parts.fragment = changed.key
+            self.url = parts.url
+        }
+        for (client, owner) in clientDevices where owner == nil || owner == id { close(client) }
+        return true
+    }
+
+    private enum Caller { case link, device(UUID) }
+
+    private func caller(_ authorization: String?) -> Caller? {
+        guard let pairing, let authorization, authorization.hasPrefix("Bearer ") else { return nil }
+        let key = String(authorization.dropFirst(7))
+        guard key.utf8.count == 64 else { return nil }
+        if key == pairing.key { return .link }
+        let hash = PadDevice.hash(key)
+        return pairing.devices?.first { $0.keyHash == hash }.map { .device($0.id) }
+    }
+
+    private func noteVisit(_ caller: Caller, from client: UUID) {
+        let now = Date()
+        switch caller {
+        case .link:
+            linkSeen = now
+            clientDevices[client] = .some(nil)
+        case .device(let id):
+            seen[id] = now
+            clientDevices[client] = id
+            // Saving every poll would write to disk each second; an hour is close enough.
+            if var changed = pairing, let index = changed.devices?.firstIndex(where: { $0.id == id }),
+               now.timeIntervalSince(changed.devices![index].lastSeen) > 3600 {
+                changed.devices![index].lastSeen = now
+                _ = keep(changed)
+            }
+        }
+    }
+
+    private func register(_ fields: [String: String]) -> PadResponse {
+        // Pairing again from the same browser keeps its entry instead of adding another.
+        if case .device? = caller(fields["authorization"]), let key = fields["authorization"]?.dropFirst(7) {
+            return .json(["key": String(key)])
+        }
+        guard var changed = pairing, let key = try? PadPairing.randomKey() else { return PadResponse(409) }
+        let known = changed.devices ?? []
+        guard known.count < PadDevice.limit else { return .json(["code": "tooManyDevices"], status: 409) }
+        let name = PadDevice.suggestedName(kind: fields["x-device-kind"], homeScreen: fields["x-device-home"] == "1", existing: known.map(\.name))
+        let now = Date()
+        changed.devices = known + [PadDevice(id: UUID(), name: name, keyHash: PadDevice.hash(key), paired: now, lastSeen: now)]
+        guard keep(changed) else { return PadResponse(409) }
+        contacted = true
+        message = "已配對「\(name)」"
+        return .json(["key": key])
+    }
+
+    private func pair(_ fields: [String: String]) -> PadResponse {
+        if let link = fields["x-pair-link"] {
+            guard link == token else { return PadResponse(401) }
+            return register(fields)
+        }
+        let guess = fields["x-pair-code"]
         guard let guess, guess.utf8.count == 6, guess.utf8.allSatisfy({ (48...57).contains($0) }) else { return PadResponse(400) }
         guard var current = passcode else { return .json(["code": "noCode"], status: 409) }
         let outcome = current.attempt(guess)
         switch outcome {
         case .accepted:
-            contacted = true
-            message = "已配對新裝置"
-            return .json(["key": token])
+            return register(fields)
         case .wrong(let remaining):
             passcode = current
             return .json(["code": "wrongCode", "remaining": remaining], status: 403)
@@ -199,6 +288,7 @@ final class PadServer: ObservableObject {
         pairing = saved
         running = true
         token = saved.key
+        devices = saved.devices ?? []
         retrySeconds = 1
         if monitor == nil {
             let pathMonitor = NWPathMonitor()
@@ -288,13 +378,13 @@ final class PadServer: ObservableObject {
                     switch state {
                     case .ready:
                         self.retrySeconds = 1
-                        self.url = URL(string: "http://\(link.ip):\(pairing.port)/#\(pairing.key)")
+                        self.url = URL(string: "http://\(link.ip):\(pairing.port)/#\(self.token)")
                         if let name = PadPairing.localHostName() {
                             self.localHostName = name
                             Task { [weak self] in
                                 let resolves = await Task.detached(priority: .utility) { PadPairing.resolves(name, to: link.ip) }.value
                                 guard let self, generation == ticket, resolves else { return }
-                                self.url = URL(string: "http://\(name):\(pairing.port)/#\(pairing.key)")
+                                self.url = URL(string: "http://\(name):\(pairing.port)/#\(self.token)")
                             }
                         }
                         self.message = "等待裝置連線"
@@ -356,6 +446,9 @@ final class PadServer: ObservableObject {
         resetTransport()
         running = false
         pairing = nil
+        devices = []
+        seen.removeAll()
+        linkSeen = .distantPast
         store = nil
         token = ""
         message = ""
@@ -385,6 +478,7 @@ final class PadServer: ObservableObject {
         listener = nil
         clients.values.forEach { $0.cancel() }
         clients.removeAll()
+        clientDevices.removeAll()
         contacted = false
         actionBusy = false
         groupRequests.removeAll()
@@ -451,10 +545,11 @@ final class PadServer: ObservableObject {
         }
         if method == "POST", path == "/pair" {
             guard fields["origin"]?.lowercased() == "http://\(host)", !token.isEmpty else { return PadResponse(403) }
-            return pair(with: fields["x-pair-code"])
+            return pair(fields)
         }
-        guard !token.isEmpty, fields["authorization"] == "Bearer " + token else { return PadResponse(401) }
+        guard let caller = caller(fields["authorization"]) else { return PadResponse(401) }
         if let origin = fields["origin"], origin.lowercased() != "http://\(host)" { return PadResponse(403) }
+        noteVisit(caller, from: id)
         if method == "GET", path == "/stream" {
             guard videoEnabled?() != false else { return PadResponse(409) }
             guard streams.count < 4 else { return PadResponse(503) }
@@ -463,7 +558,7 @@ final class PadServer: ObservableObject {
         }
         guard let handle else { return PadResponse(409) }
         if method == "GET", ["/state", "/frame", "/playback", "/controls/obs", "/controls/obs/levels",
-                             "/controls/discord", "/controls/favorites", "/controls/shortcut-icons", "/controls/awake"].contains(path) || path.hasPrefix("/lyrics?track=") {
+                             "/controls/discord", "/controls/audio", "/controls/favorites", "/controls/shortcut-icons", "/controls/awake"].contains(path) || path.hasPrefix("/lyrics?track=") {
             if !contacted { contacted = true; message = "控制板已連線" }
             return await handle(path, path == "/state" ? fields["x-lyrics-view"] : nil)
         }
@@ -472,7 +567,7 @@ final class PadServer: ObservableObject {
                                  "/action/obs-record-start", "/action/obs-record-stop", "/action/obs-record-pause", "/action/obs-record-resume",
                                  "/action/obs-scene", "/action/obs-audio-mute", "/action/obs-audio-unmute", "/action/discord-deafen",
                                  "/action/pet-show", "/action/pet-hide", "/action/pet-pat", "/action/volume-down", "/action/volume-up",
-                                 "/action/volume-mute", "/action/volume-unmute", "/action/display-sleep", "/action/send-text", "/action/open-link",
+                                 "/action/volume-mute", "/action/volume-unmute", "/action/volume-set", "/action/audio-output", "/action/display-sleep", "/action/send-text", "/action/open-link",
                                  "/action/open-favorite", "/action/open-group", "/action/awake-start", "/action/awake-stop"].contains(path)
         else { return PadResponse(404) }
         guard !actionBusy else { return PadResponse(409) }
@@ -541,6 +636,7 @@ final class PadServer: ObservableObject {
 
     private func close(_ id: UUID) {
         if streams.removeValue(forKey: id) != nil && streams.isEmpty { onStreamAudienceChanged?(false) }
+        clientDevices.removeValue(forKey: id)
         clients.removeValue(forKey: id)?.cancel()
     }
 

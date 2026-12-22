@@ -4,22 +4,59 @@ import CryptoKit
 import Security
 import SystemConfiguration
 
+// Every phone or tablet holds its own key, so one can be removed without
+// disturbing the others. The Mac keeps only a hash of it.
+struct PadDevice: Codable, Identifiable, Equatable {
+    static let limit = 20
+    let id: UUID
+    var name: String
+    let keyHash: String
+    let paired: Date
+    var lastSeen: Date
+
+    static func hash(_ key: String) -> String {
+        SHA256.hash(data: Data(key.utf8)).map { String(format: "%02x", $0) }.joined()
+    }
+
+    static func cleanName(_ raw: String) -> String? {
+        var name = raw.components(separatedBy: .controlCharacters).joined().trimmingCharacters(in: .whitespacesAndNewlines)
+        while name.utf8.count > 90 { name.removeLast() }
+        return name.isEmpty ? nil : name
+    }
+
+    static func suggestedName(kind: String?, homeScreen: Bool, existing: [String]) -> String {
+        let base = (["iphone": "iPhone", "ipad": "iPad", "android": "Android", "computer": "電腦"][kind ?? ""] ?? "裝置")
+            + (homeScreen ? "（主畫面）" : "")
+        guard existing.contains(base) else { return base }
+        return (2...).lazy.map { "\(base) \($0)" }.first { !existing.contains($0) }!
+    }
+}
+
 struct PadPairing: Codable {
-    let key: String
+    // Carried by the QR code and link. A page exchanges it for a device key.
+    private(set) var key: String
+    // Absent in files written before devices had their own keys.
+    var devices: [PadDevice]?
     let link: PadAddress
     let networkID: String?
     let port: UInt16
 
     init(link: PadAddress, networkID: String?, port: UInt16) throws {
-        var bytes = [UInt8](repeating: 0, count: 32)
-        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
-            throw CocoaError(.fileWriteUnknown)
-        }
-        self.key = bytes.map { String(format: "%02x", $0) }.joined()
+        self.key = try Self.randomKey()
         self.link = link
         self.networkID = networkID
         self.port = port
     }
+
+    static func randomKey() throws -> String {
+        var bytes = [UInt8](repeating: 0, count: 32)
+        guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    mutating func replaceLinkKey() throws { key = try Self.randomKey() }
 
     func sameSubnet(_ other: PadAddress) -> Bool {
         link.name == other.name && link.mask == other.mask && link.allows(other.ip)

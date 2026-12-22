@@ -144,7 +144,7 @@ final class PadSession: ObservableObject {
                 let playback = await deck.playbackForViewer()
                 var actions = ["downloads", "discord", "obs", "pet", "awake"]
                 if pet.isEnabled { actions.append("pet-pat") }
-                actions += ["send-text", "display-sleep"]
+                actions += ["send-text", "display-sleep", "audio"]
                 if deck.canAdjustVolume { actions += ["volume-down", "volume-up"] }
                 let muted = deck.outputMuted
                 if muted != nil { actions.append("volume-mute") }
@@ -194,6 +194,8 @@ final class PadSession: ObservableObject {
                 return await favorites.open(id) ? PadResponse(200) : PadResponse(409)
             case "/controls/obs/levels":
                 return .json(await obs.levelSnapshot())
+            case "/controls/audio":
+                return .json(deck.audioSnapshot())
             case "/controls/awake":
                 return .json(awake.snapshot())
             case "/action/awake-start":
@@ -252,6 +254,12 @@ final class PadSession: ObservableObject {
                       let id = String(parts[1]).removingPercentEncoding, !id.isEmpty else { return PadResponse(400) }
                 let code = await deck.seek(trackID: id, to: seconds)
                 return .json(["code": code], status: code == "ok" ? 200 : 409)
+            case "/action/volume-set":
+                guard let expected, let percent = Int(expected), (0...100).contains(percent) else { return PadResponse(400) }
+                return PadResponse(deck.setVolume(percent: percent) ? 200 : 409)
+            case "/action/audio-output":
+                guard let uid = expected?.removingPercentEncoding, !uid.isEmpty else { return PadResponse(400) }
+                return PadResponse(deck.selectOutput(uid) ? 200 : 409)
             case "/action/send-text":
                 guard let text = SharedText.decode(expected) else { return PadResponse(400) }
                 return PadResponse(SharedText.copy(text) ? 200 : 409)
@@ -334,6 +342,7 @@ struct PadPane: View {
                 Text("自動模式在播放時顯示歌詞，暫停時顯示快捷鍵。開啟 OBS 時，錄影控制和音訊混音器會出現在同一頁。")
                     .foregroundStyle(.secondary)
                 pairingSection
+                if server.running { PairedDevices(server: server) }
                 if server.running {
                     HStack(spacing: 8) {
                         if session.loginStatus == .enabled {
@@ -505,6 +514,53 @@ struct PadPane: View {
     private func refreshLinks() {
         links = PadAddress.localLinks()
         if !links.contains(where: { $0.ip == selected }) { selected = links.first?.ip ?? "" }
+    }
+}
+
+private struct PairedDevices: View {
+    @ObservedObject var server: PadServer
+    @State private var renaming: PadDevice?
+    @State private var removing: PadDevice?
+    @State private var name = ""
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("已配對的裝置").font(.headline)
+                TimelineView(.periodic(from: .now, by: 5)) { timeline in
+                    VStack(alignment: .leading, spacing: 8) {
+                        ForEach(server.devices) { device in
+                            let active = server.isActive(device, at: timeline.date)
+                            HStack {
+                                Circle().fill(active ? Color.green : Color.secondary.opacity(0.4)).frame(width: 8, height: 8)
+                                Text(device.name)
+                                Spacer()
+                                Text(active ? "使用中" : "上次使用 " + server.lastSeen(device).formatted(.relative(presentation: .named)))
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Button("改名") { name = device.name; renaming = device }
+                                Button("移除") { removing = device }
+                            }
+                        }
+                        if timeline.date.timeIntervalSince(server.linkSeen) < 15 {
+                            Text("有一個較舊的頁面正在使用，重新整理後就會列在這裡。").font(.caption).foregroundStyle(.secondary)
+                        } else if server.devices.isEmpty {
+                            Text("還沒有裝置。配對後會列在這裡，可以單獨移除。").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(6)
+        }
+        .alert("更改裝置名稱", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
+            TextField("名稱", text: $name)
+            Button("取消", role: .cancel) {}
+            Button("儲存") { if let renaming { server.renameDevice(renaming.id, to: name) } }
+        }
+        .alert("移除「\(removing?.name ?? "")」？", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+            Button("取消", role: .cancel) {}
+            Button("移除", role: .destructive) { if let removing { server.removeDevice(removing.id) } }
+        } message: {
+            Text("它會立刻斷線，之後要重新配對。QR Code 與配對連結也會更新，其他裝置不受影響。")
+        }
     }
 }
 

@@ -201,7 +201,7 @@ header { z-index:2; }
 #awake,#focusOpen { --tile:#3b382b; --ink:#eed6a0; }
 #discord { --tile:#303548; --ink:#c7ccf0; }
 #obs { --tile:#2c3b3d; --ink:#c9e3e1; }
-#volume-down,#volume-up,#volume-mute { --tile:#303a30; --ink:#d3dfbf; }
+#volume-down,#volume-up,#audio { --tile:#303a30; --ink:#d3dfbf; }
 #pet,#pet-pat { --tile:#3b3230; --ink:#e8c6b7; }
 #favoriteLaunches { height:100%; min-height:0; }
 .deck-empty { position:absolute; inset:0; display:grid; place-items:center; margin:0; padding:20px; text-align:center; color:#b6c8bc; font-size:15px; }
@@ -292,6 +292,15 @@ body.controls-hidden #songTimeline { display:none; }
 #detailBack { font-size:15px; color:var(--silk); }
 #detailStatus { color:#becac2; margin:0 0 16px; }
 .detail-buttons { display:flex; flex-wrap:wrap; gap:9px; }
+.audio-panel { display:grid; gap:10px; max-width:36rem; }
+.audio-panel p { margin:0; color:#becac2; }
+.audio-level { display:grid; grid-template-columns:auto minmax(0,1fr) 4ch; align-items:center; gap:14px; font-size:18px; }
+.audio-level input { width:100%; height:52px; margin:0; accent-color:var(--silk); }
+#volumeText { text-align:right; font-variant-numeric:tabular-nums; }
+#detailBody .audio-panel button { min-height:56px; text-align:left; font-size:17px; }
+#detailBody .audio-panel button[aria-pressed="true"] { opacity:1; color:#d7f5e5; }
+#appDetail { overflow-y:auto; overscroll-behavior:contain; }
+.obs-mode #appDetail { overflow:visible; }
 .awake-panel { max-width:36rem; padding:clamp(18px,3vw,30px); border:1px solid #ead4ad32; border-radius:20px; background:#292a24; }
 .awake-panel p { margin:0 0 20px; color:#d8d8c8; line-height:1.55; }
 #detailBody .awake-panel button { flex:1; color:#f1e1c4; background:#403b2e; border-color:#b6a17d47; font-size:17px; }
@@ -692,7 +701,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
 <button type="button" class="deck-tile" id="pet-pat" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-8-5-8-11a4.3 4.3 0 0 1 8-2 4.3 4.3 0 0 1 8 2c0 6-8 11-8 11z"/></svg><span class="tile-copy"><span class="tile-name">摸摸小貓</span></span></button>
 <button type="button" class="deck-tile" id="awake" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h12v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5zM16 9h2a3 3 0 0 1 0 6h-2M4 21h14M7 3v2m4-3v3"/></svg><span class="tile-copy"><span class="tile-name">保持喚醒</span></span></button>
 <button type="button" class="deck-tile" id="send-text" hidden disabled aria-haspopup="dialog" aria-controls="sendDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4a3 3 0 0 1 6 0M12 9v7m-2.7-2.7L12 16l2.7-2.7"/></svg><span class="tile-copy"><span class="tile-name">傳文字到 Mac</span></span></button>
-<button type="button" class="deck-tile" id="volume-mute" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3zm13 0 5 6m0-6-5 6"/></svg><span class="tile-copy"><span class="tile-name" id="muteName">靜音</span></span></button>
+<button type="button" class="deck-tile" id="audio" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4v6m0 4v6m7-16v2m0 4v10m7-16v8m0 4v4"/><circle cx="5" cy="12" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="14" r="2"/></svg><span class="tile-copy"><span class="tile-name">音量與輸出</span></span></button>
 <button type="button" class="deck-tile" id="display-sleep" hidden disabled><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M9 20h6m-3-4v4M14.5 11.5a3.2 3.2 0 1 1-3.4-4 2.7 2.7 0 0 0 3.4 4z"/></svg><span class="tile-copy"><span class="tile-name">關閉 Mac 螢幕</span></span></button>
 <button type="button" class="deck-tile" id="focusOpen" aria-haspopup="dialog" aria-controls="focusDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6m2 4 2-2"/></svg><span class="tile-copy"><span class="tile-name" id="focusName">專注計時</span></span></button>
  </div><p id="deckEmpty" class="deck-empty" hidden>目前沒有可用的快捷操作。</p>
@@ -842,7 +851,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
   const frame = el('frame'), ambient = el('ambient'), lyrics = el('lyrics'), badge = el('connection');
   const microphone = el('mic'), feedback = el('message'), fullscreen = el('fullscreen');
   const stage = document.querySelector('.stage'), player = document.querySelector('main');
-  const deckActions = ['downloads','send-text','focusOpen','awake','volume-down','volume-up','volume-mute','discord','obs','display-sleep','pet','pet-pat'];
+  const deckActions = ['downloads','send-text','focusOpen','awake','volume-down','volume-up','audio','discord','obs','display-sleep','pet','pet-pat'];
   const phonePortrait=matchMedia('(max-width:600px) and (orientation:portrait)'), phoneLandscape=matchMedia('(max-height:480px) and (orientation:landscape)');
   const orderKey = 'macHelperShortcutOrder';
   let shortcutOrder = readShortcutOrder(), editingOrder = false, selectedShortcut = '';
@@ -1086,8 +1095,8 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
         button.type='button';button.className='deck-tile';button.dataset.id=item.id;button.title=item.name;
         name.className='tile-name';name.textContent=item.name;copy.className='tile-copy';
         if (deckTab==='groups') kind.textContent=item.availableCount+' / '+item.memberIDs.length+' 項可開啟';
-        else kind.textContent=item.available?(item.kind==='app'?'App':'資料夾'):'無法開啟';
-        const paths=deckTab==='groups'?'<rect x="6" y="7" width="15" height="14" rx="3"/><path d="M17 3H6a3 3 0 0 0-3 3v11"/>':item.kind==='app'?'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9h8M8 15h4"/>':'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+        else kind.textContent=item.available?({app:'App',shortcut:'捷徑'}[item.kind] || '資料夾'):'無法開啟';
+        const paths=deckTab==='groups'?'<rect x="6" y="7" width="15" height="14" rx="3"/><path d="M17 3H6a3 3 0 0 0-3 3v11"/>':item.kind==='shortcut'?'<path d="M13 3 5 13.5h6L10 21l9-11h-6.5z"/>':item.kind==='app'?'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M8 9h8M8 15h4"/>':'<path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
         button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+paths+'</svg>';
         copy.append(name,kind);button.append(copy);tiles.append(button);
         if (deckTab==='groups') applyGroupIcons(button,item);
@@ -1098,7 +1107,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     [...tiles.children].forEach((button,index)=>button.disabled=!online || !favoritesLoaded || sending || (deckTab==='groups'?entries[index].availableCount<1:!entries[index].available));
     visible(el('favoriteHint'),entries.length===0);
     write(el('favoriteHeading'),deckTab==='groups'?'工作組合':'常用啟動項目');
-    write(el('favoriteHint'),favoritesLoaded?(deckTab==='groups'?'在 Mac 的「常用啟動項目」建立工作組合，就能一次打開整組 App 和資料夾。':'在 Mac 的「iPad 控制板 → 常用啟動項目」加入 App 或資料夾。'):'正在讀取…');
+    write(el('favoriteHint'),favoritesLoaded?(deckTab==='groups'?'在 Mac 的「常用啟動項目」建立工作組合，就能一次打開整組項目。':'在 Mac 的「iPad 控制板 → 常用啟動項目」加入 App、資料夾或捷徑。'):'正在讀取…');
     renderDeckPage();
     if (online && !favoriteRead && Date.now()>=nextFavoriteRead) readFavorites();
   }
@@ -1111,7 +1120,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
       if (reply.code===401) {needPair();return;}
       if (reply.code===429) {backOff(reply.retry);return;}
       if (reply.code!==200 || !Array.isArray(reply.data?.items)) throw Error('favorites');
-      favoriteItems=reply.data.items.filter(item=>typeof item?.id==='string' && typeof item.name==='string' && ['app','folder'].includes(item.kind) && typeof item.available==='boolean');
+      favoriteItems=reply.data.items.filter(item=>typeof item?.id==='string' && typeof item.name==='string' && ['app','folder','shortcut'].includes(item.kind) && typeof item.available==='boolean');
       favoriteGroups=Array.isArray(reply.data.groups)?reply.data.groups.filter(group=>typeof group?.id==='string' && typeof group.name==='string' && Array.isArray(group.memberIDs) && Number.isInteger(group.availableCount)):[];
       favoritesLoaded=true;
     } catch {
@@ -1139,7 +1148,8 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
       if (grouped && Number.isInteger(reply.data?.opened)) {
         const failed=Array.isArray(reply.data.failed)?reply.data.failed:[];
         say(failed.length?'已開啟 '+reply.data.opened+' / '+reply.data.total+' 項。無法開啟「'+failed.join('」、「')+'」。':'已在 Mac 開啟「'+item.name+'」。');
-      } else say(reply.code===200?'已在 Mac 開啟「'+item.name+'」。':'Mac 無法開啟該項目，請到 Mac 檢查收藏。');
+      } else if (item.kind==='shortcut') say(reply.code===200?'已執行「'+item.name+'」。':'「'+item.name+'」沒有完成，請到 Mac 檢查這個捷徑。');
+      else say(reply.code===200?'已在 Mac 開啟「'+item.name+'」。':'Mac 無法開啟該項目，請到 Mac 檢查收藏。');
     } catch {
       if (version===generation) {nextFavoriteRead=0;say('尚未確認開啟結果，請查看 Mac。');}
     } finally {sending=false;commandSequence++;controls();schedule(0);}
@@ -1158,7 +1168,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     const shortcuts=paired && mode==='auto' && ['paused','stopped'].includes(state?.playback);
     const deck=paired && (workspace || shortcuts || mode==='deck' || mode==='obs');
     const showLyrics=!deck || (workspace && !shortcuts);
-    const nextDetail=paired && (workspace || mode==='obs') ? 'obs' : paired && mode==='deck' && ['discord','awake'].includes(activeDetail) ? activeDetail : '';
+    const nextDetail=paired && (workspace || mode==='obs') ? 'obs' : paired && mode==='deck' && ['discord','awake','audio'].includes(activeDetail) ? activeDetail : '';
     const advertised=Array.isArray(state?.deckActions)?state.deckActions:[];
     document.body.classList.toggle('workspace',workspace);document.body.classList.toggle('unpaired',!paired);
     showingDeck=deck;
@@ -1180,8 +1190,6 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     write(el('obsTileLabel'),obsRunning?'OBS 錄影控制':Date.now()<obsLaunchUntil?'正在開啟 OBS…':'開啟 OBS');
     for(const id of deckActions)visible(el(id),(id==='focusOpen' || advertised.includes(id)) && (id!=='pet-pat' || state?.petEnabled===true));
     el('deckEmpty').hidden=deckActions.some(id=>!el(id).hidden) || deckTab!=='common';
-    write(el('muteName'),state?.volumeMuted?'解除靜音':'靜音');
-    el('volume-mute').setAttribute('aria-pressed',String(state?.volumeMuted===true));
     const petKnown=typeof state?.petEnabled==='boolean';
     write(el('petName'),petKnown?(state.petEnabled?'隱藏桌面小貓':'顯示桌面小貓'):'桌面小貓');
     if(petKnown)el('pet').setAttribute('aria-pressed',String(state.petEnabled));
@@ -1242,6 +1250,35 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     try { localStorage.setItem(key,value); }
     catch { try { sessionStorage.setItem(key,value); } catch {} return; }
     try { sessionStorage.removeItem(key); } catch {}
+  }
+  // The key kept here belongs to this browser alone. A pairing link's shared key is
+  // exchanged for one after the first successful connection.
+  const deviceKey='glimmerCueDevice';
+  function isDeviceKey(value) {
+    try { return localStorage.getItem(deviceKey)===value; } catch { return true; }
+  }
+  function rememberDevice(value) {
+    try { localStorage.setItem(deviceKey,value); } catch {}
+    rememberPairing(value);
+  }
+  function deviceHeaders() {
+    const agent=navigator.userAgent;
+    const kind=/iPhone|iPod/.test(agent)?'iphone':/iPad/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints>1)?'ipad':/Android/.test(agent)?'android':'computer';
+    return {'X-Device-Kind':kind,...(standalone()?{'X-Device-Home':'1'}:{})};
+  }
+  let registering=false;
+  async function registerDevice() {
+    const link=token;
+    if (registering || !link || isDeviceKey(link)) return;
+    registering=true;
+    try {
+      const headers={'X-Pair-Link':link,...deviceHeaders()};
+      if (stored && stored!==link && isDeviceKey(stored)) headers.Authorization='Bearer '+stored;
+      const response=await fetch('/pair',{method:'POST',headers,cache:'no-store',mode:'same-origin',referrerPolicy:'same-origin',credentials:'omit',redirect:'error'});
+      if (response.status!==200) return;
+      const data=await response.json();
+      if (token===link && validPairing(data?.key)) {token=data.key;rememberDevice(data.key);}
+    } catch {registering=false;} // Try again after the next update from the Mac.
   }
   const previewOnOpen = location.hash === '#night';
   const fragment = validPairing(location.hash.slice(1));
@@ -1831,9 +1868,11 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
       }
       if (res.code !== 200 || !data || !Object.hasOwn(labels,data.mic) || typeof data.hasFrame !== 'boolean') throw Error('state');
       if (pendingFragment) {
-        if (savedPairing('localStorage') === stored) rememberPairing(token);
+        // An unlisted link key must not replace this browser's own key; registerDevice stores the new one.
+        if (savedPairing('localStorage') === stored && !isDeviceKey(stored)) rememberPairing(token);
         pendingFragment = false;
       }
+      registerDevice();
       if (sequence !== commandSequence || sending) return;
       const reconnecting = !hasFreshState();
       failures = 0; status('已連線',true);
@@ -2061,7 +2100,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     }
   }
   function setDetail(id) {
-    positionDetailHead(false);stopDetailRead(); activeDetail = id; detailData = null;meterInputs=[];sourceRows.clear();
+    positionDetailHead(false);stopDetailRead(); activeDetail = id; detailData = null;draggingVolume=false;pendingVolume=null;meterInputs=[];sourceRows.clear();
     meterObserver?.disconnect();meterObserver=null;meterVisible=true;
     document.body.classList.toggle('obs-mode',id==='obs');
     visible(el('obsLink'),id==='obs');visible(el('obsFull'),id==='obs');
@@ -2071,7 +2110,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     visible(el('deckHome'),!id); visible(el('appDetail'),!!id);
     el('detailBody').replaceChildren(); el('detailBody').removeAttribute('data-shape');
     if (!id) return;
-    write(el('detailTitle'), {obs:'OBS 錄影控制',discord:'Discord',awake:'保持喚醒'}[id]);
+    write(el('detailTitle'), {obs:'OBS 錄影控制',discord:'Discord',awake:'保持喚醒',audio:'音量與輸出'}[id]);
     if (id==='obs') {
       el('detailBody').append(el('obsLayout').content.cloneNode(true));renderObs(null);
       if (window.IntersectionObserver) {
@@ -2118,6 +2157,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
   function renderDetail(data) {
     const acts = Array.isArray(data.actions) ? data.actions : [];
     if (activeDetail==='obs') {renderObs(data);return;}
+    if (activeDetail==='audio') {renderAudio(data);return;}
     const mic=labels[data.mic] || labels.unknown;
     const deafen={on:'已拒聽',off:'可聽見語音'}[data.deafen] || '耳機狀態未知';
     write(el('detailStatus'),mic+' · '+deafen);
@@ -2135,6 +2175,49 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
       body.replaceChildren(row);
     }
     updateDetailButtons();
+  }
+  let draggingVolume=false, pendingVolume=null;
+  function sendVolume() {
+    if (pendingVolume===null || activeDetail!=='audio' || sending || !mayReadDetail() || !detailData || Date.now()-detailStamp>=7000) return;
+    const level=pendingVolume;pendingVolume=null;
+    detailCommand({disabled:false,dataset:{action:'volume-set',level:String(level)}});
+  }
+  function renderAudio(data) {
+    const body=el('detailBody'), outputs=Array.isArray(data.outputs)?data.outputs.filter(v=>typeof v?.id==='string' && typeof v.name==='string'):[];
+    const adjustable=Number.isInteger(data.volume), mutable=typeof data.muted==='boolean';
+    const shape=JSON.stringify([outputs,adjustable,mutable,data.muted]);
+    if (body.dataset.shape!==shape && !draggingVolume) {
+      body.dataset.shape=shape;
+      const panel=node('div','audio-panel');
+      if (adjustable) {
+        const label=node('label','audio-level'),slider=document.createElement('input');
+        slider.type='range';slider.id='volumeLevel';slider.min='0';slider.max='100';slider.step='1';slider.value=String(data.volume);
+        const shown=node('span','');shown.id='volumeText';
+        label.append(node('span','','音量'),slider,shown);panel.append(label);
+        slider.addEventListener('pointerdown',()=>{draggingVolume=true;});
+        for (const event of ['pointerup','pointercancel','blur']) slider.addEventListener(event,()=>{draggingVolume=false;});
+        slider.addEventListener('input',()=>write(shown,slider.value+'%'));
+        // One request per release: the Mac accepts a few commands a second at most.
+        slider.addEventListener('change',()=>{draggingVolume=false;pendingVolume=slider.valueAsNumber;sendVolume();});
+      } else panel.append(node('p','','目前的輸出裝置由它自己調整音量。'));
+      if (mutable) {
+        const mute=node('button','');mute.type='button';mute.setAttribute('aria-pressed',String(data.muted));
+        setAction(mute,data.muted?'volume-unmute':'volume-mute',data.muted?'解除靜音':'靜音',true);panel.append(mute);
+      }
+      if (outputs.length) panel.append(node('h2','','輸出到'));
+      for (const output of outputs) {
+        const button=node('button','audio-output');button.type='button';button.dataset.output=output.id;
+        button.setAttribute('aria-pressed',String(output.active===true));
+        setAction(button,'audio-output',output.name,output.active!==true && data.actions.includes('audio-output'));
+        panel.append(button);
+      }
+      body.replaceChildren(panel);
+    }
+    const slider=el('volumeLevel');
+    if (slider && adjustable && !draggingVolume && pendingVolume===null) {slider.value=String(data.volume);write(el('volumeText'),data.volume+'%');}
+    write(el('detailStatus'),data.muted?'Mac 已靜音':'');
+    updateDetailButtons();
+    if (pendingVolume!==null) setTimeout(sendVolume,320);
   }
   async function readDetail() {
     if (!mayReadDetail() || detailController) return;
@@ -2171,6 +2254,9 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     if (id==='discord-deafen') controlState=data.deafen;
     else if (id==='awake-start') controlState=button.dataset.minutes;
     else if (id==='awake-stop') controlState=data.sessionID;
+    else if (id==='volume-set') controlState=button.dataset.level;
+    else if (id==='audio-output') controlState=encodeURIComponent(button.dataset.output);
+    else if (id==='volume-mute' || id==='volume-unmute') controlState='';
     else if (id==='obs-scene') controlState=encodeURIComponent(button.dataset.scene);
     else if (id==='obs-audio-mute' || id==='obs-audio-unmute') controlState=encodeURIComponent(button.dataset.source);
     else if (Object.hasOwn(recordNames,id)) controlState=data.record;
@@ -2207,9 +2293,9 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     controls();
     if (el(id).disabled || sending || !state || !token) return;
     if (id==='send-text') {openSend();return;}
-    if (id==='awake') {chooseMode('deck');setDetail(id);schedule(0);return;}
+    if (id==='awake' || id==='audio') {chooseMode('deck');setDetail(id);schedule(0);return;}
     if (id === 'obs' && !launchObs && state.obsRunning===true) { chooseMode('obs'); return; }
-    const action = id==='mic' && state.mic==='unknown' ? 'mic-reconnect' : id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id==='volume-mute' && state.volumeMuted ? 'volume-unmute' : id;
+    const action = id==='mic' && state.mic==='unknown' ? 'mic-reconnect' : id==='pet' ? (state.petEnabled ? 'pet-hide' : 'pet-show') : id;
     const expected = action === 'mic' ? state.mic : '';
     const navigationAtPress = navigationVersion;
     const run = generation;
@@ -2394,13 +2480,14 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     pairing=true;el('pairSubmit').disabled=true;write(el('pairStatus'),'正在連接…');
     const controller=new AbortController(),cancel=setTimeout(()=>controller.abort(),6000);
     try {
-      const response=await fetch('/pair',{method:'POST',headers:{'X-Pair-Code':code},cache:'no-store',mode:'same-origin',
+      const response=await fetch('/pair',{method:'POST',headers:{'X-Pair-Code':code,...deviceHeaders()},cache:'no-store',mode:'same-origin',
         referrerPolicy:'same-origin',credentials:'omit',redirect:'error',signal:controller.signal});
       const data=(response.headers.get('Content-Type') || '').startsWith('application/json')?await response.json():null;
       if (token) return; // Another tab finished pairing while this request was running.
-      if (response.status===200 && validPairing(data?.key)) {acceptPairing(data.key);return;}
+      if (response.status===200 && validPairing(data?.key)) {try { localStorage.setItem(deviceKey,data.key.toLowerCase()); } catch {} acceptPairing(data.key);return;}
       pairCode.value='';
       write(el('pairStatus'),data?.code==='wrongCode'?'代碼不正確，還可以再試 '+data.remaining+' 次。'
+        :data?.code==='tooManyDevices'?'裝置數量已滿，請先在 Mac 移除不用的裝置。'
         :data?.code==='noCode'?'代碼已失效。請在 Mac 重新顯示 6 位數代碼。':'暫時無法配對，請重新整理後再試。');
       pairCode.focus();
     } catch {write(el('pairStatus'),'連不上 Mac。請確認兩台裝置在同一個 Wi-Fi。');}

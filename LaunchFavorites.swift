@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 @MainActor
 final class LaunchFavorites: ObservableObject {
-    enum Kind: String, Codable { case app, folder }
+    enum Kind: String, Codable { case app, folder, shortcut }
     struct Item: Identifiable, Codable {
         let id: UUID
         var name: String
@@ -12,6 +12,7 @@ final class LaunchFavorites: ObservableObject {
         fileprivate let inode: UInt64
         fileprivate let volume: String?
         fileprivate var bookmark: Data
+        fileprivate var shortcutID: String?
     }
     struct Group: Identifiable, Codable {
         let id: UUID
@@ -40,8 +41,11 @@ final class LaunchFavorites: ObservableObject {
     private static let key = "PadLaunchFavorites"
     private static let groupsKey = "PadLaunchGroups"
 
-    init(defaults: UserDefaults = .standard) {
+    let shortcuts: ShortcutTool
+
+    init(defaults: UserDefaults = .standard, shortcuts: ShortcutTool = ShortcutTool()) {
         self.defaults = defaults
+        self.shortcuts = shortcuts
         items = defaults.data(forKey: Self.key).flatMap { try? PropertyListDecoder().decode([Item].self, from: $0) } ?? []
         groups = defaults.data(forKey: Self.groupsKey).flatMap { try? PropertyListDecoder().decode([Group].self, from: $0) } ?? []
         iconCache.countLimit = 128
@@ -77,7 +81,25 @@ final class LaunchFavorites: ObservableObject {
         save()
     }
 
+    func contains(_ shortcut: ShortcutTool.Entry) -> Bool { items.contains { $0.shortcutID == shortcut.id } }
+
+    func add(_ shortcut: ShortcutTool.Entry) {
+        guard !contains(shortcut) else { return }
+        items.append(Item(id: UUID(), name: shortcut.name, kind: .shortcut, inode: 0, volume: nil,
+                          bookmark: Data(), shortcutID: shortcut.id))
+        save()
+    }
+
+    func remove(_ shortcut: ShortcutTool.Entry) {
+        if let item = items.first(where: { $0.shortcutID == shortcut.id }) { remove(item.id) }
+    }
+
+    // A deleted shortcut is only noticed when it is run; listing them all on
+    // every refresh would launch a process each time.
+    private func isAvailable(_ item: Item) -> Bool { item.shortcutID != nil || resolve(item) != nil }
+
     private func resolve(_ item: Item) -> URL? {
+        guard item.kind != .shortcut else { return nil }
         var stale = false
         guard let bookmarked = try? URL(resolvingBookmarkData: item.bookmark, options: [.withoutUI, .withoutMounting],
                                         relativeTo: nil, bookmarkDataIsStale: &stale) else { return nil }
@@ -116,7 +138,7 @@ final class LaunchFavorites: ObservableObject {
         items.map { item in
             let url = resolve(item)
             var info: [String: Any] = ["id": item.id.uuidString, "name": item.name,
-                                       "kind": item.kind.rawValue, "available": url != nil]
+                                       "kind": item.kind.rawValue, "available": url != nil || item.shortcutID != nil]
             if let url, let icon = cachedIcon(at: url) { info["icon"] = icon.dataURL }
             return info
         }
@@ -182,7 +204,7 @@ final class LaunchFavorites: ObservableObject {
     }
 
     func groupSnapshot() -> [[String: Any]] {
-        let available = Set(items.filter { resolve($0) != nil }.map(\.id))
+        let available = Set(items.filter(isAvailable).map(\.id))
         return groups.map { group in
             ["id": group.id.uuidString, "name": group.name,
              "memberIDs": group.memberIDs.map(\.uuidString),
@@ -206,7 +228,9 @@ final class LaunchFavorites: ObservableObject {
     }
 
     func open(_ id: UUID, activates: Bool = true) async -> Bool {
-        guard let item = items.first(where: { $0.id == id }), let url = resolve(item) else { return false }
+        guard let item = items.first(where: { $0.id == id }) else { return false }
+        if let shortcut = item.shortcutID { return await shortcuts.run(shortcut) }
+        guard let url = resolve(item) else { return false }
         do {
             let configuration = NSWorkspace.OpenConfiguration()
             configuration.activates = activates
@@ -230,11 +254,14 @@ struct LaunchFavoritesSettings: View {
     @State private var groupID: UUID?
     @State private var groupName = ""
     @State private var selectedItems: Set<UUID> = []
+    @State private var choosingShortcuts = false
+    @State private var availableShortcuts: [ShortcutTool.Entry]?
+    @State private var shortcutsFailed = false
 
     var body: some View {
         DisclosureGroup("常用啟動項目") {
             VStack(alignment: .leading, spacing: 8) {
-                Text("加入的 App 和資料夾會出現在已配對 iPad 的快捷頁。").font(.callout).foregroundStyle(.secondary)
+                Text("加入的 App、資料夾和捷徑會出現在手機與平板的快捷頁。").font(.callout).foregroundStyle(.secondary)
                 ForEach(favorites.items) { item in
                     HStack {
                         Label {
@@ -243,7 +270,7 @@ struct LaunchFavoritesSettings: View {
                             if let image = favorites.icon(for: item.id) {
                                 Image(nsImage: image).resizable().scaledToFit().frame(width: 22, height: 22)
                             } else {
-                                Image(systemName: item.kind == .app ? "app" : "folder")
+                                Image(systemName: item.kind == .app ? "app" : item.kind == .shortcut ? "bolt.square" : "folder")
                             }
                         }
                         Spacer()
@@ -255,11 +282,14 @@ struct LaunchFavoritesSettings: View {
                         Button("移除") { favorites.remove(item.id) }
                     }
                 }
-                Button("加入 App 或資料夾…") { choose() }
+                HStack {
+                    Button("加入 App 或資料夾…") { choose() }
+                    Button("加入捷徑…") { chooseShortcuts() }
+                }
                 if !feedback.isEmpty { Text(feedback).font(.caption) }
                 Divider().padding(.vertical, 5)
                 Text("工作組合").font(.headline)
-                Text("選一組 App 和資料夾，在 iPad 點一下就會依序開啟。")
+                Text("選一組 App、資料夾和捷徑，在手機或平板點一下就會依序開啟。")
                     .font(.callout).foregroundStyle(.secondary)
                 ForEach(favorites.groups) { group in
                     HStack {
@@ -301,11 +331,51 @@ struct LaunchFavoritesSettings: View {
                 }
             }.padding(24).frame(width: 440, height: 390)
         }
+        .sheet(isPresented: $choosingShortcuts) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("加入捷徑").font(.title2.bold())
+                Text("勾選的捷徑可由已配對的裝置執行。其他捷徑不會公開。")
+                    .font(.callout).foregroundStyle(.secondary)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if let availableShortcuts {
+                            ForEach(availableShortcuts) { shortcut in
+                                Toggle(shortcut.name, isOn: Binding(get: { favorites.contains(shortcut) }, set: { checked in
+                                    if checked { favorites.add(shortcut) } else { favorites.remove(shortcut) }
+                                }))
+                            }
+                            if availableShortcuts.isEmpty {
+                                Text("還沒有捷徑。請先在 macOS 的「捷徑」App 建立一個，再回來加入。")
+                            }
+                        } else if shortcutsFailed { Text("暫時無法讀取捷徑，請稍後再試。") }
+                        else { ProgressView().controlSize(.small) }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack {
+                    Button("打開「捷徑」App") {
+                        if let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.shortcuts") { NSWorkspace.shared.open(app) }
+                    }
+                    Button("重新讀取") { chooseShortcuts() }
+                    Spacer()
+                    Button("完成") { choosingShortcuts = false }.keyboardShortcut(.defaultAction)
+                }
+            }.padding(24).frame(width: 440, height: 390)
+        }
         .alert("更改收藏名稱", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("顯示名稱", text: $name)
             Button("取消", role: .cancel) {}
             Button("儲存") { if let renaming { favorites.rename(renaming.id, to: name) } }
                 .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
+    private func chooseShortcuts() {
+        availableShortcuts = nil
+        shortcutsFailed = false
+        choosingShortcuts = true
+        Task {
+            availableShortcuts = await favorites.shortcuts.list()
+            shortcutsFailed = availableShortcuts == nil
         }
     }
 
