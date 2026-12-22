@@ -147,6 +147,13 @@ body:is(.cinema,.controls-hidden) #mic::before, main:is(:fullscreen, :-webkit-fu
 #pairSubmit:disabled { opacity:.6; }
 #pairAgain #pairStatus { min-height:1.45em; margin-top:12px; color:#f3d9a4; }
 .unpaired #viewModes,.unpaired .display-tools,.unpaired footer,.unpaired #lyrics { display:none; }
+#moreOpen { display:none; place-items:center; width:48px; height:48px; pointer-events:auto; border:1px solid #ffffff2b; border-radius:50%; background:#131817d9; }
+#moreOpen svg { width:26px; height:26px; }
+#moreDialog { width:min(380px,calc(100% - 28px)); padding:22px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
+#moreDialog::backdrop { background:#080c0bb8; }
+#moreDialog h2 { margin:0 0 12px; font-size:22px; }
+#moreDialog button { display:block; width:100%; min-height:54px; margin-top:8px; padding:0 18px; text-align:left; font-size:18px; border-radius:14px; background:#303b36; }
+#moreDialog #moreClose { margin-top:16px; text-align:center; background:none; border:1px solid #57635c; }
 #sendDialog { width:min(440px,calc(100% - 28px)); padding:22px; color:#f3f6f3; background:#202825; border:1px solid #515e57; border-radius:16px; }
 #sendDialog::backdrop { background:#080c0bb8; }
 #sendDialog h2 { margin:0 0 14px; font-size:20px; }
@@ -293,7 +300,7 @@ body.controls-hidden #songTimeline { display:none; }
 #detailBody button:disabled { opacity:.63; }
 body.obs-mode { --console-line:#343b43; --console-muted:#a9b3bd; --console-mono:ui-monospace,"SFMono-Regular",Menlo,monospace; }
 .obs-mode main > header, .obs-mode footer > .controls { display:none; }
-.obs-mode #deck { display:block; padding:0; background:#111417; }
+.obs-mode #deck { display:block; padding:0; background:#111417; overflow-y:auto; overscroll-behavior:contain; }
 .obs-mode #appDetail { width:min(100%,1340px); padding:var(--safe-top) max(26px,3.6vw,var(--safe-left)) var(--safe-bottom); }
 .obs-mode #detailHead { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:13px; align-items:center;
   min-height:67px; border-bottom:1px solid var(--console-line); margin:0 0 clamp(14px,2.7vh,27px); }
@@ -464,71 +471,180 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
   .workspace #micLabel,.workspace .transport-label,.workspace .next-label,.workspace #deafenLabel { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
 
-/* Phones held upright: view tabs sit within thumb reach, below the playback controls. */
-@media (max-width:600px) and (orientation:portrait) {
-  :root { --tab-space:60px; --safe-bottom:max(10px,env(safe-area-inset-bottom)); }
+/* Phones get their own simplified layout instead of a shrunken iPad: larger type,
+   fewer things per screen, and occasional tools behind one "more" button. */
+@media (max-width:600px) and (orientation:portrait), (max-height:480px) and (orientation:landscape) {
+  .night-tools,#fullscreen,#lyricOptions,#workspaceTitle { display:none; }
+  #moreOpen { display:grid; }
   header { flex-wrap:nowrap; }
-  #viewModes { position:fixed; z-index:3; left:var(--safe-left); right:var(--safe-right); bottom:var(--safe-bottom); padding:4px; border-radius:18px; background:#151c1bf7; }
-  #viewModes button { flex:1; min-height:44px; padding:0 4px; border-radius:14px; font-size:15px; }
-  footer { bottom:calc(var(--safe-bottom) + var(--tab-space)); }
-  body.controls-hidden #viewModes { visibility:hidden; }
-  body.cinema:not(.controls-hidden) #mic, main:is(:fullscreen,:-webkit-full-screen) #mic { bottom:calc(var(--safe-bottom) + var(--tab-space) + 4px); }
-  body.controls-hidden #mic { bottom:var(--safe-bottom); }
-  #frame { padding-bottom:calc(var(--safe-bottom) + var(--tab-space) + 77px); }
-  #textSong { inset:calc(var(--safe-top) + 58px) 20px calc(var(--safe-bottom) + var(--tab-space) + 74px); }
-  body.controls-hidden:not(.workspace) #textSong { bottom:calc(var(--safe-bottom) + 64px); }
-  .song-settings-button { width:44px; padding:0; justify-content:center; }
-  .song-settings-button span { display:none; }
-  dialog#lyricSettings,dialog#nightSettings,dialog#focusDialog,dialog#sendDialog { width:100%; max-width:none; margin:auto 0 0; padding:22px 20px max(20px,env(safe-area-inset-bottom)); border-width:1px 0 0; border-radius:22px 22px 0 0; }
+  #connection { font-size:15px; padding:6px 12px; }
+  #viewModes button { min-height:48px; padding:0 6px; font-size:16px; font-weight:600; }
 
-  .workspace main { display:flex; flex-direction:column; gap:10px; overflow-y:auto; overscroll-behavior:contain;
-    padding:var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + var(--tab-space) + 72px) var(--safe-left); }
-  .workspace main > header { order:-1; z-index:4; }
-  .workspace footer::before { content:""; position:fixed; z-index:-1; inset:auto 0 0; height:calc(var(--safe-bottom) + var(--tab-space) + 76px); background:linear-gradient(transparent,#101418 26%); }
-  .workspace main > header,.workspace .stage,.workspace #deckHome,.workspace .obs-transport,.workspace .obs-bank { flex:none; }
-  .workspace header .display-tools { margin-left:auto; }
-  .workspace .stage { position:relative; inset:auto; height:212px; border-radius:16px; }
-  .workspace #deckHome { height:330px; border-radius:16px; }
-  .workspace .obs-list { overflow:visible; }
-  .workspace #detailBody .obs-scene { font-size:15px; padding:6px 10px; gap:10px; }
-  .workspace .obs-source { font-size:15px; padding:8px 10px 10px; }
-  .workspace #detailBody .source-mute { min-width:60px; font-size:13px; }
-  .workspace footer { position:fixed; left:var(--safe-left); right:var(--safe-right); bottom:calc(var(--safe-bottom) + var(--tab-space)); }
-  .workspace .controls button { min-width:50px; }
+  /* Lyrics */
+  #textSong { gap:12px; max-width:none; margin:0; }
+  #textSong h1 { font-size:22px; }
+  #songArtist { font-size:17px; }
+  #songLines { gap:18px; }
+  #songPrev,#songNext,#songTranslation { font-size:calc(21px * var(--lyric-scale,1)); line-height:1.35; }
+  #songPlain { font-size:calc(22px * var(--lyric-scale,1)); }
+  #songNotice { font-size:21px; }
+  #songPlainLabel { width:100%; font-size:15px; }
+  #songPlainTools button { flex:1; min-height:48px; font-size:17px; }
+  .lyric-jump { display:none; }
+  #songTimeline { font-size:15px; gap:10px; }
+
+  /* Playback: icons only, large enough to hit without looking */
+  .controls { gap:8px; }
+  .controls button,.workspace .controls button { min-width:56px; min-height:56px; padding:0; }
+  .controls button svg,.workspace .controls button svg { width:28px; height:28px; }
+  #playpause { width:64px; min-height:64px; border-radius:50%; }
+  #playpause svg { width:30px; height:30px; }
+  .transport-label,.next-label,#micLabel,#deafenLabel { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  #mic::before { display:none; }
+  footer .controls #mic[data-mic="live"] { background:#28483a; }
+  footer .controls #mic[data-mic="muted"] { background:#54302f; color:#ffc9c5; }
+  #mic:is([data-mic="permission"],[data-mic="offline"],[data-mic="unknown"]) svg { opacity:.45; }
+  #feedback p { font-size:16px; }
+
+  /* Shortcuts: one scrolling list of roomy tiles, no pages */
+  #deckHome.phone-deck { grid-template-rows:auto minmax(0,1fr) auto; gap:12px; }
+  #deckHome.phone-deck .deck-heading { padding:0; }
+  #deckHome.phone-deck #deckTabs { flex:1; padding:3px; border-radius:14px; }
+  #deckHome.phone-deck #deckTabs button { flex:1; min-height:46px; padding:0; font-size:16px; }
+  #deckHome.phone-deck #editOrder { width:52px; height:52px; }
+  #deckHome.phone-deck #deckStage { overflow-y:auto; overscroll-behavior:contain; border-radius:18px; }
+  #deckHome.phone-deck :is(#deckTiles,#favoriteTiles) { height:auto; gap:10px; grid-template-rows:none; grid-auto-rows:minmax(84px,auto); }
+  #deckHome.phone-deck #favoriteLaunches { height:auto; }
+  #deckHome.phone-deck .deck-tile { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; padding:12px 14px; border-radius:18px; }
+  #deckHome.phone-deck .deck-tile svg { width:30px; height:30px; }
+  #deckHome.phone-deck :is(.native-icon,.group-icons) { width:40px; height:40px; }
+  #deckHome.phone-deck .deck-tile .tile-name { font-size:17px; }
+  #deckHome.phone-deck .deck-tile small { font-size:15px; }
+  #deckHome.phone-deck .deck-empty { position:static; font-size:17px; }
+  #deckHome.phone-deck #deckNavigation { position:static; }
+  #deckHome.phone-deck #deckNavigation:has(#orderEditor[hidden]),#deckPrevious,#deckNext { display:none; }
+  #orderEditor { width:100%; }
+  #deckNavigation #orderEditor button { flex:1; height:50px; font-size:16px; }
+
+  /* Discord and keep-awake panels */
+  #detailBack { font-size:17px; }
+  #detailHead h1 { font-size:24px; }
+  #detailStatus { font-size:17px; }
+  #detailBody .detail-buttons button { flex:1 1 40%; min-height:60px; font-size:18px; }
+
+  /* The combined page keeps only lyrics and recording. Scenes and the mixer are one tap away under OBS. */
+  .workspace .obs-bank,.workspace #detailHead,.workspace .obs-clock-head { display:none; }
+  .workspace .obs-transport { display:flex; flex-direction:column; justify-content:center; border-radius:20px; }
+  .workspace #detailInfo { padding:12px 16px 0; }
+  .workspace #detailStatus,.workspace #obsLaunch { font-size:16px; }
+  .workspace .obs-clock-block { flex-direction:row; align-items:center; justify-content:space-between; gap:12px; padding:14px 18px 6px; background:none; }
+  .workspace #obsClock { font-size:38px; }
+  .workspace .obs-meta { margin:0; }
+  .workspace .obs-stat { display:none; }
+  .workspace .record-state { font-size:17px; }
+  .workspace .obs-command-block { flex-direction:row; gap:10px; padding:8px 14px 14px; border:0; }
+  .workspace #detailBody .obs-command-block button { flex:1; min-height:56px; padding:0 6px; font-size:18px; }
+  .workspace .stage,.workspace #deckHome { padding:0; border-radius:20px; }
+  body.workspace #textSong { inset:16px 18px 8px; gap:8px; }
+  .workspace #textSong h1 { font-size:18px; }
+  .workspace #songNext { font-size:calc(19px * var(--lyric-scale,1)); }
+
+  /* OBS page */
+  .obs-mode:not(.workspace) #detailBack,.obs-mode #obsFull { display:none; }
+  .obs-mode:not(.workspace) #detailHead { grid-template-columns:minmax(0,1fr) auto; min-height:52px; margin-bottom:12px; }
+  .obs-mode #detailHead h1 { font-size:22px; }
+  #obsLink,.obs-clock-label,.obs-stat,.obs-count { font-size:15px; }
+  .obs-mode #detailStatus { font-size:16px; }
+  .record-state { font-size:17px; }
+  #detailBody #obsShowRecording { font-size:16px; }
+  #detailBody .obs-bank-head h2 { font-size:20px; }
+  .obs-list { max-height:none; }
+  #detailBody .obs-scene { min-height:56px; font-size:18px; }
+  .scene-current { font-size:15px; }
+  .meter-axis { display:none; }
+  .obs-source { padding:12px 10px; font-size:17px; grid-template-columns:minmax(0,1fr) auto; gap:4px 12px; }
+  .source-db { grid-row:2; font-size:15px; }
+  #detailBody .source-mute { grid-column:2; grid-row:1/3; min-width:84px; min-height:50px; font-size:17px; }
+  .meter-pending,.channel-name { font-size:15px; }
+  .channel-meter { grid-template-columns:20px minmax(0,1fr); }
+  .meter-track { height:10px; }
 }
-/* Phones on their side: playback stays in a column on the right and never covers content. */
+@media (max-width:600px) and (orientation:portrait) {
+  :root { --tab-space:64px; --safe-bottom:max(10px,env(safe-area-inset-bottom)); --safe-left:max(14px,env(safe-area-inset-left)); --safe-right:max(14px,env(safe-area-inset-right)); }
+  #viewModes { position:fixed; z-index:3; left:var(--safe-left); right:var(--safe-right); bottom:var(--safe-bottom); padding:4px; border-radius:20px; background:#151c1bf7; }
+  #viewModes button { flex:1; border-radius:16px; }
+  body.controls-hidden #viewModes { visibility:hidden; }
+  footer { bottom:calc(var(--safe-bottom) + var(--tab-space)); }
+  .controls { width:100%; justify-content:space-evenly; padding:4px 0; border:0; background:none; box-shadow:none; }
+  body.cinema:not(.controls-hidden) .controls #mic,main:is(:fullscreen,:-webkit-full-screen) .controls #mic { position:relative; inset:auto; min-width:56px; min-height:56px; padding:0; border:0; box-shadow:none; }
+  body.controls-hidden .controls #mic { position:fixed; inset:auto var(--safe-right) var(--safe-bottom) auto; }
+  #frame { padding-bottom:calc(var(--safe-bottom) + var(--tab-space) + 80px); }
+  #textSong { inset:calc(var(--safe-top) + 58px) 22px calc(var(--safe-bottom) + var(--tab-space) + 80px); }
+  #songCurrent { font-size:calc(clamp(31px,9.2vw,42px) * var(--lyric-scale,1)); line-height:1.28; }
+  #songManualLine { font-size:calc(clamp(31px,9.2vw,42px) * var(--lyric-scale,1)); }
+  body.controls-hidden:not(.workspace) #textSong { bottom:calc(var(--safe-bottom) + 70px); }
+  dialog:is(#lyricSettings,#nightSettings,#focusDialog,#sendDialog,#moreDialog) { width:100%; max-width:none; margin:auto 0 0; padding:24px 20px max(22px,env(safe-area-inset-bottom)); border-width:1px 0 0; border-radius:24px 24px 0 0; font-size:17px; }
+
+  .workspace main { display:flex; flex-direction:column; gap:12px; overflow:hidden;
+    padding:var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + var(--tab-space) + 80px) var(--safe-left); }
+  .workspace main > header { order:-2; flex:none; z-index:4; justify-content:space-between; }
+  .workspace .obs-transport { order:-1; flex:none; margin:0; }
+  .workspace .stage,.workspace #deckHome { position:relative; inset:auto; flex:1 1 0; height:auto; min-height:0; }
+  .workspace #deckHome { padding:10px; }
+  .workspace footer { position:fixed; inset:auto var(--safe-right) calc(var(--safe-bottom) + var(--tab-space)) var(--safe-left); }
+  .workspace footer > .controls { gap:0; padding:4px 0; }
+  .workspace #songCurrent { font-size:calc(clamp(26px,7.4vw,34px) * var(--lyric-scale,1)); }
+
+  .obs-mode:not(.workspace) main > header { display:block; }
+  .obs-mode:not(.workspace) main > header::before { content:""; position:fixed; inset:auto 0 0; height:calc(var(--safe-bottom) + var(--tab-space) + 14px); background:linear-gradient(transparent,#111417 30%); }
+  .obs-mode:not(.workspace) main > header :is(#connection,.display-tools) { display:none; }
+  .obs-mode:not(.workspace) #appDetail { padding:var(--safe-top) var(--safe-right) calc(var(--safe-bottom) + var(--tab-space) + 14px) var(--safe-left); }
+}
+@media (max-width:600px) and (max-height:600px) and (orientation:portrait) {
+  .workspace :is(.song-heading,#songNext) { display:none; }
+}
+/* Sideways, playback stays in a column on the right and never covers content. */
 @media (max-height:480px) and (orientation:landscape) {
-  :root { --side-space:68px; }
-  #previewNight { width:44px; padding:0; justify-content:center; }
-  #previewNight span { display:none; }
-  #viewModes button { min-height:40px; }
-  #textSong { inset:calc(var(--safe-top) + 56px) calc(var(--safe-right) + var(--side-space)) 8px var(--safe-left); max-width:none; margin:0; }
-  #textSong .song-heading { align-items:center; }
-  #textSong .song-heading > div { display:flex; align-items:baseline; gap:12px; }
-  #textSong h1 { font-size:18px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  #songArtist { flex:none; margin:0; font-size:14px; }
-  body.controls-hidden:not(.workspace) #textSong { inset:var(--safe-top) calc(var(--safe-right) + 64px) 8px var(--safe-left); }
+  :root { --side-space:80px; }
+  #viewModes button { min-height:44px; min-width:72px; }
+  .controls { gap:2px; padding:4px; }
+  .controls button,.workspace .controls button { min-width:50px; min-height:48px; }
+  #playpause,.workspace .controls #playpause { width:56px; min-height:56px; }
+  #textSong { inset:calc(var(--safe-top) + 58px) calc(var(--safe-right) + var(--side-space)) 6px var(--safe-left); gap:4px; }
+  .song-heading > div { display:flex; align-items:baseline; gap:14px; }
+  #textSong h1 { font-size:19px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #songArtist { flex:none; margin:0; font-size:16px; }
+  #songLines { gap:8px; }
+  #songPrev { display:none; }
+  #songPrev,#songNext,#songTranslation { font-size:calc(19px * var(--lyric-scale,1)); }
+  #songCurrent,#songManualLine { font-size:calc(clamp(30px,4.4vw,38px) * var(--lyric-scale,1)); }
+  body.controls-hidden:not(.workspace) #textSong { inset:var(--safe-top) calc(var(--safe-right) + 70px) 8px var(--safe-left); }
   #deck { padding-inline:var(--safe-left) calc(var(--safe-right) + var(--side-space)); }
   .obs-mode #deck { padding:0; }
-  .obs-mode #deck { overflow-y:auto; }
-  #deckHome.compact-deck { position:relative; grid-template-rows:auto minmax(0,1fr); }
-  #deckHome.compact-deck #deckNavigation { position:absolute; top:0; right:54px; }
+  #deckHome.phone-deck { gap:8px; }
+  #deckHome.phone-deck :is(#deckTiles,#favoriteTiles) { grid-auto-rows:minmax(72px,auto); }
 
-  .workspace main { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto 206px max-content; gap:8px; overflow-y:auto; overscroll-behavior:contain;
+  .workspace main { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto minmax(0,1fr); gap:10px; overflow:hidden;
     padding:var(--safe-top) calc(var(--safe-right) + var(--side-space)) 10px var(--safe-left); }
-  .workspace main > header { flex-wrap:nowrap; }
-  .workspace .stage,.workspace #deckHome { grid-area:2/1/3/2; border-radius:14px; }
+  .workspace main > header { flex-wrap:nowrap; justify-content:space-between; }
+  .workspace .display-tools { order:3; }
+  .workspace .stage,.workspace #deckHome { grid-area:2/1/3/2; min-height:0; }
+  .workspace #deckHome { padding:8px; }
   .workspace .obs-transport { grid-area:2/2/3/3; }
-  .workspace .obs-bank { min-height:max-content; }
-  .workspace .obs-bank:first-child { grid-area:3/1/4/2; }
-  .workspace .obs-bank:last-child { grid-area:3/2/4/3; }
-  .workspace .obs-list { overflow:visible; }
-  .workspace .deck-heading { padding-right:0; }
-  .workspace #deckHome.compact-deck #deckNavigation { top:8px; right:8px; }
+  .workspace .obs-clock-block { flex-direction:column; align-items:flex-start; justify-content:center; gap:4px; }
+  .workspace #obsClock { font-size:44px; }
+  .workspace #songCurrent { font-size:calc(27px * var(--lyric-scale,1)); }
+  .workspace .song-heading > div { width:100%; }
   .workspace footer { position:fixed; inset:auto var(--safe-right) var(--safe-bottom) auto; align-items:flex-end; }
-  .workspace footer > .controls { flex-direction:column; }
-  .workspace .controls button { padding:0; }
+  .workspace footer > .controls { flex-direction:column; gap:0; }
   .workspace #feedback { right:0; width:max-content; max-width:70vw; }
+
+  #moreDialog[open] { display:grid; grid-template-columns:1fr 1fr; gap:10px; width:min(560px,calc(100% - 28px)); }
+  #moreDialog h2,#moreDialog #moreClose { grid-column:1/-1; margin:0; }
+  #moreDialog button { margin:0; }
+
+  .obs-mode:not(.workspace) #detailBack { display:grid; }
+  .obs-mode:not(.workspace) #detailHead { grid-template-columns:auto minmax(0,1fr) auto; }
 }
 
 </style>
@@ -629,6 +745,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
   <button type="button" id="previewNight" aria-label="預覽休眠" title="預覽休眠"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M20.3 14.8A8.7 8.7 0 0 1 9.2 3.7a8.8 8.8 0 1 0 11.1 11.1Z"/></svg><span>預覽休眠</span></button>
   <button type="button" id="nightOptions" aria-label="夜景設定" aria-haspopup="dialog" aria-controls="nightSettings" title="夜景設定"></button>
   </div>
+  <button type="button" id="moreOpen" aria-label="更多" aria-haspopup="dialog" aria-controls="moreDialog"><svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>
   <button type="button" id="fullscreen" aria-pressed="false" title="全螢幕">
     <svg class="expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/></svg>
     <svg class="collapse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h4V4m12 4h-4V4M4 16h4v4m12-4h-4v4"/></svg>
@@ -656,6 +773,14 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     </label>
     <button>完成</button>
   </form>
+</dialog>
+<dialog id="moreDialog" aria-labelledby="moreTitle">
+  <h2 id="moreTitle">更多</h2>
+  <button type="button" data-opens="lyricOptions">歌詞設定</button>
+  <button type="button" data-opens="previewNight">進入夜景</button>
+  <button type="button" data-opens="nightOptions">夜景設定</button>
+  <button type="button" data-opens="fullscreen" id="moreFull">全螢幕</button>
+  <button type="button" id="moreClose">關閉</button>
 </dialog>
 <dialog id="sendDialog" aria-labelledby="sendTitle">
   <form method="dialog">
@@ -739,17 +864,20 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
   function renderDeckPage() {
     if (el('deckHome').hidden || el('deck').hidden) return;
     const area=el('deckStage').getBoundingClientRect(), home=el('deckHome');
-    const compact=home.clientWidth<600 || home.clientHeight<320;
+    const phone=phonePortrait.matches || phoneLandscape.matches;
+    const compact=!phone && (home.clientWidth<600 || home.clientHeight<320);
+    home.classList.toggle('phone-deck',phone);
     home.classList.toggle('compact-deck',compact);
-    const gap=compact?8:12, minHeight=area.height<180?52:phonePortrait.matches?68:compact?94:110;
+    const gap=compact?8:12, minHeight=area.height<180?52:compact?94:110;
     let columns=Math.min(4,Math.max(2,Math.floor((area.width+gap)/((compact?116:174)+gap))));
-    let rows=Math.min(phonePortrait.matches?5:3,Math.max(1,Math.floor((area.height+gap)/(minHeight+gap))));
+    let rows=Math.min(3,Math.max(1,Math.floor((area.height+gap)/(minHeight+gap))));
     const entries=deckEntries();
     if (columns>=3 && ((rows===3 && entries.length===9) || (rows>=2 && entries.length>4 && entries.length<=6))) columns=3;
     if (deckTab==='common') rows=Math.min(rows,Math.max(1,Math.ceil(entries.length/columns)));
     home.style.setProperty('--deck-columns',columns);
     home.style.setProperty('--deck-rows',rows);
-    pageCapacity=columns*rows;
+    if (phone) home.style.setProperty('--deck-columns',phonePortrait.matches || document.body.classList.contains('workspace')?2:3);
+    pageCapacity=phone?Math.max(1,entries.length):columns*rows;
     const pages=Math.max(1,Math.ceil(entries.length/pageCapacity));
     deckPage=Math.max(0,Math.min(deckPage,pages-1));
     for (const button of el('deckTiles').children) button.classList.remove('deck-page-hidden');
@@ -824,6 +952,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     const a=shortcutOrder.indexOf(selectedShortcut), b=shortcutOrder.indexOf(available[next]);
     [shortcutOrder[a],shortcutOrder[b]]=[shortcutOrder[b],shortcutOrder[a]];
     saveShortcutOrder(el(selectedShortcut).querySelector('.tile-name').textContent+'已移至第 '+(next+1)+' 位。');
+    el(selectedShortcut).scrollIntoView({block:'nearest'});
   }
   el('orderEarlier').addEventListener('click',()=>moveShortcut(-1));
   el('orderLater').addEventListener('click',()=>moveShortcut(1));
@@ -1660,7 +1789,7 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     if (!window.nightStreet || asleep || sending || document.hidden) return false;
     if (nightSettings.open) nightSettings.close();
     if (el('lyricSettings').open) el('lyricSettings').close();
-    if (el('sendDialog').open) el('sendDialog').close();
+    for (const id of ['sendDialog','moreDialog']) if (el(id).open) el(id).close();
     asleep = true; previewingNight = preview;
     if (preview) {
       generation++; clearTimeout(timer); cancelPoll();
@@ -2112,6 +2241,16 @@ body.workspace #textSong { inset:12px 14px 4px; max-width:none; gap:6px; }
     }
   }
   function reveal() { document.body.classList.remove('controls-hidden'); clearTimeout(hideTimer); }
+  // On phones the occasional tools live in one menu and reuse the buttons hidden from the header.
+  const moreDialog=el('moreDialog');
+  el('moreOpen').addEventListener('click',()=>{write(el('moreFull'),fullscreen.title);moreDialog.showModal();});
+  moreDialog.addEventListener('keydown',event=>{if(event.key==='Escape')event.stopPropagation();});
+  moreDialog.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if (!button && event.target!==moreDialog) return;
+    moreDialog.close();
+    if (button?.dataset.opens) el(button.dataset.opens).click();
+  });
   const sendDialog=el('sendDialog'), sendText=el('sendText');
   // The whole message travels in one request header, so the encoded size is what counts.
   const sendLimit=12000;
